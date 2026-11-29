@@ -1,620 +1,1004 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Piano Note Quiz</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="screen-orientation" content="landscape" />
+<title>Piano Note Sight-Reading Quiz</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --line-badge: #2563eb;
+    --space-badge: #059669;
+    --good: #22c55e;
+    --bad: #ef4444;
+    --warn: #f59e0b;
+  }
 
-    html, body {
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background: #0f172a;
-      color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
 
-    #rotate-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 999;
-      background: #0f172a;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      gap: 16px;
-    }
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
 
-    #rotate-overlay .phone-icon {
-      font-size: 56px;
-      animation: tilt 1.8s ease-in-out infinite alternate;
-    }
+  .app {
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    gap: 5px;
+  }
 
-    @keyframes tilt {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(-90deg); }
-    }
+  /* Top Compact Bar */
+  .topbar {
+    height: 36px;
+    min-height: 36px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topbar::-webkit-scrollbar { display: none; }
 
-    @media (orientation: portrait) and (max-width: 900px) {
-      #rotate-overlay {
-        display: flex;
-      }
-      #app {
-        display: none;
-      }
-    }
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
 
-    #app {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100dvh;
-      padding: env(safe-area-inset-top, 4px) env(safe-area-inset-right, 8px) env(safe-area-inset-bottom, 6px) env(safe-area-inset-left, 8px);
-      gap: 4px;
-    }
+  .seg {
+    display: inline-flex;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px;
+  }
 
-    /* Top Control Bar */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #1e293b;
-      border-radius: 10px;
-      padding: 4px 10px;
-      height: 40px;
-      flex-shrink: 0;
-      border: 1px solid #334155;
-    }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 4px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
 
-    .controls-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+  .seg button.active {
+    background: var(--accent);
+    color: #0f172a;
+  }
 
-    .mode-group {
-      display: flex;
-      background: #0f172a;
-      border-radius: 7px;
-      padding: 2px;
-      border: 1px solid #334155;
-    }
+  .seg.speed-seg button.active {
+    background: var(--warn);
+    color: #0f172a;
+  }
 
-    .mode-btn {
-      border: none;
-      background: transparent;
-      color: #94a3b8;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 5px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
+  .toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .toggle-chip input {
+    accent-color: var(--accent);
+    width: 12px;
+    height: 12px;
+    margin: 0;
+  }
 
-    .mode-btn.active {
-      background: #3b82f6;
-      color: #ffffff;
-    }
+  .status-pill {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+    padding: 0 4px;
+  }
+  .status-pill.ok { color: var(--good); }
+  .status-pill.err { color: var(--bad); }
 
-    .sharps-toggle {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #e2e8f0;
-      background: #0f172a;
-      padding: 4px 9px;
-      border-radius: 7px;
-      border: 1px solid #334155;
-      cursor: pointer;
-    }
+  .score-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .score-item span {
+    color: var(--muted);
+    margin-right: 3px;
+  }
+  .score-item strong {
+    color: var(--text);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-item.best strong {
+    color: #fbbf24;
+  }
 
-    .sharps-toggle input {
-      accent-color: #3b82f6;
-      width: 14px;
-      height: 14px;
-    }
+  /* Staff Stage */
+  .stage {
+    flex: 1 1 52%;
+    min-height: 0;
+    background: #ffffff;
+    border-radius: 10px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px #cbd5e1;
+  }
 
-    #feedback {
-      font-size: 13px;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 6px;
-      min-width: 130px;
-      text-align: center;
-      transition: background 0.15s, color 0.15s;
-    }
+  svg#staffSvg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
 
-    .fb-neutral { color: #94a3b8; background: rgba(15, 23, 42, 0.5); }
-    .fb-correct { color: #4ade80; background: rgba(22, 101, 52, 0.45); }
-    .fb-wrong { color: #f87171; background: rgba(153, 27, 27, 0.45); }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.84);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    z-index: 10;
+    padding: 12px;
+    text-align: center;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 {
+    font-size: 20px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+  .overlay p {
+    font-size: 13px;
+    color: #cbd5e1;
+  }
+  .overlay button {
+    margin-top: 2px;
+    background: var(--good);
+    color: #052e16;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 18px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
 
-    .scores {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+  /* Piano Keyboard */
+  .piano-wrap {
+    flex: 1 1 48%;
+    min-height: 0;
+    background: #020617;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    position: relative;
+    display: flex;
+  }
 
-    .score-pill {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 7px;
-      padding: 3px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #cbd5e1;
-    }
+  .piano {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+  }
 
-    .score-pill span {
-      color: #38bdf8;
-      font-size: 14px;
-      margin-left: 3px;
-    }
+  .white-key {
+    flex: 1;
+    height: 100%;
+    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 85%, #e2e8f0 100%);
+    border: 1px solid #94a3b8;
+    border-radius: 0 0 6px 6px;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.06s;
+  }
 
-    .score-pill.best span {
-      color: #fbbf24;
-    }
+  .white-key:active, .white-key.pressed {
+    background: #bae6fd;
+    transform: translateY(1px);
+  }
+  .white-key.flash-good { background: #86efac !important; }
+  .white-key.flash-bad { background: #fca5a5 !important; }
 
-    /* Staff Area */
-    .staff-container {
-      flex: 1 1 46%;
-      min-height: 0;
-      background: #ffffff;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      overflow: hidden;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.15);
-    }
+  .white-key .key-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #334155;
+    pointer-events: none;
+  }
 
-    #staff-svg {
-      width: 100%;
-      height: 100%;
-      max-width: 680px;
-    }
+  .black-key {
+    position: absolute;
+    top: 0;
+    height: 60%;
+    background: linear-gradient(180deg, #334155 0%, #0f172a 90%, #020617 100%);
+    border: 1px solid #020617;
+    border-radius: 0 0 5px 5px;
+    z-index: 3;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 5px;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.45);
+  }
 
-    /* Piano Keyboard Area */
-    .piano-wrapper {
-      flex: 1 1 54%;
-      min-height: 0;
-      background: #1e293b;
-      border-radius: 10px;
-      padding: 6px;
-      display: flex;
-      border: 1px solid #334155;
-    }
+  .black-key:active, .black-key.pressed {
+    background: #0284c7;
+    transform: translateY(1px);
+  }
+  .black-key.flash-good { background: #16a34a !important; }
+  .black-key.flash-bad { background: #dc2626 !important; }
 
-    .piano {
-      position: relative;
-      display: flex;
-      width: 100%;
-      height: 100%;
-      gap: 2px;
-    }
+  .black-key .key-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: #f8fafc;
+    pointer-events: none;
+  }
 
-    .white-key {
-      flex: 1;
-      height: 100%;
-      background: linear-gradient(to bottom, #f8fafc 0%, #ffffff 85%, #e2e8f0 100%);
-      border: 1px solid #94a3b8;
-      border-radius: 0 0 7px 7px;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      align-items: center;
-      padding-bottom: 8px;
-      cursor: pointer;
-      touch-action: manipulation;
-      transition: background 0.06s, transform 0.06s;
-    }
+  .hide-labels .key-label {
+    display: none;
+  }
 
-    .white-key:active, .white-key.pressed {
-      background: #cbd5e1;
-      transform: translateY(2px);
-    }
+  .hidden { display: none !important; }
 
-    .white-key.correct-flash {
-      background: #86efac !important;
-    }
-
-    .white-key.wrong-flash {
-      background: #fca5a5 !important;
-    }
-
-    .white-key .key-label {
-      font-size: clamp(11px, 2.2vh, 15px);
-      font-weight: 800;
-      color: #1e293b;
-      pointer-events: none;
-    }
-
-    .black-key {
-      position: absolute;
-      top: 0;
-      width: 4.4%;
-      height: 60%;
-      background: linear-gradient(to bottom, #334155 0%, #0f172a 90%, #020617 100%);
-      border: 1px solid #020617;
-      border-radius: 0 0 5px 5px;
-      z-index: 10;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      align-items: center;
-      padding-bottom: 6px;
-      cursor: pointer;
-      touch-action: manipulation;
-      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.45);
-      transition: background 0.06s, transform 0.06s;
-    }
-
-    .black-key:active, .black-key.pressed {
-      background: #475569;
-      transform: translateY(2px);
-    }
-
-    .black-key.correct-flash {
-      background: #22c55e !important;
-    }
-
-    .black-key.wrong-flash {
-      background: #ef4444 !important;
-    }
-
-    .black-key .key-label {
-      font-size: clamp(9px, 1.7vh, 12px);
-      font-weight: 700;
-      color: #f8fafc;
-      pointer-events: none;
-    }
-
-    body.expert-mode .key-label,
-    body.expert-mode .staff-guide {
-      display: none !important;
-    }
-  </style>
+  /* Portrait Guard */
+  .rotate-guard {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    text-align: center;
+    padding: 24px;
+  }
+  .rotate-guard .icon {
+    font-size: 42px;
+    animation: tilt 1.6s ease-in-out infinite;
+  }
+  @keyframes tilt {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-90deg); }
+  }
+  @media (orientation: portrait) and (max-width: 768px) {
+    .rotate-guard { display: flex; }
+  }
+</style>
 </head>
 <body>
-  <div id="rotate-overlay">
-    <div class="phone-icon">📱</div>
-    <h2>Rotate Device Sideways</h2>
-    <p style="color:#94a3b8; max-width:280px;">This piano quiz is designed for landscape orientation so all keys fit comfortably.</p>
-  </div>
 
-  <div id="app">
-    <header class="topbar">
-      <div class="controls-left">
-        <div class="mode-group">
-          <button id="btn-beginner" class="mode-btn active">Beginner</button>
-          <button id="btn-expert" class="mode-btn">Expert</button>
-        </div>
-        <label class="sharps-toggle">
-          <input type="checkbox" id="chk-sharps" checked />
-          Sharps (♯)
-        </label>
+<div class="rotate-guard">
+  <div class="icon">📱</div>
+  <h2>Rotate Device to Landscape</h2>
+  <p style="color:#94a3b8;font-size:14px;">Turn your phone sideways for the best sheet music and piano layout.</p>
+</div>
+
+<div class="app" id="appRoot">
+  <div class="topbar">
+    <div class="group">
+      <div class="seg" id="gameModeSeg">
+        <button data-gamemode="classic" class="active">Classic</button>
+        <button data-gamemode="slide">Slide Test</button>
       </div>
 
-      <div id="feedback" class="fb-neutral">Tap the matching key</div>
-
-      <div class="scores">
-        <div class="score-pill">Score:<span id="score">0</span></div>
-        <div class="score-pill best">Best:<span id="best-score">0</span></div>
+      <div class="seg speed-seg hidden" id="speedSeg">
+        <button data-speed="slow">Slow</button>
+        <button data-speed="normal" class="active">Normal</button>
+        <button data-speed="fast">Fast</button>
       </div>
-    </header>
 
-    <main class="staff-container">
-      <svg id="staff-svg" viewBox="0 0 640 220" preserveAspectRatio="xMidYMid meet">
-        <!-- Treble Staff Lines: Y = 60, 80, 100, 120, 140 (F5 down to E4) -->
-        <g stroke="#334155" stroke-width="2">
-          <line x1="150" y1="60" x2="490" y2="60" />
-          <line x1="150" y1="80" x2="490" y2="80" />
-          <line x1="150" y1="100" x2="490" y2="100" />
-          <line x1="150" y1="120" x2="490" y2="120" />
-          <line x1="150" y1="140" x2="490" y2="140" />
-        </g>
+      <div class="seg" id="diffSeg">
+        <button data-diff="beginner" class="active">Beginner</button>
+        <button data-diff="expert">Expert</button>
+      </div>
 
-        <!-- Stylized Treble Clef -->
-        <text x="162" y="136" font-size="115" fill="#0f172a" font-family="serif">𝄞</text>
+      <label class="toggle-chip">
+        <input type="checkbox" id="sharpsToggle" checked />
+        <span>Sharps ♯</span>
+      </label>
+    </div>
 
-        <!-- Left Side: Staff Line Labels (Beginner Mode) -->
-        <g class="staff-guide" font-family="sans-serif" font-weight="800" text-anchor="middle">
-          <text x="95" y="36" font-size="11" fill="#2563eb" letter-spacing="1">LINES</text>
-          <g transform="translate(95, 60)">
-            <rect x="-15" y="-10" width="30" height="20" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-            <text y="5" font-size="13" fill="#1d4ed8">F</text>
-          </g>
-          <g transform="translate(95, 80)">
-            <rect x="-15" y="-10" width="30" height="20" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-            <text y="5" font-size="13" fill="#1d4ed8">D</text>
-          </g>
-          <g transform="translate(95, 100)">
-            <rect x="-15" y="-10" width="30" height="20" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-            <text y="5" font-size="13" fill="#1d4ed8">B</text>
-          </g>
-          <g transform="translate(95, 120)">
-            <rect x="-15" y="-10" width="30" height="20" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-            <text y="5" font-size="13" fill="#1d4ed8">G</text>
-          </g>
-          <g transform="translate(95, 140)">
-            <rect x="-15" y="-10" width="30" height="20" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-            <text y="5" font-size="13" fill="#1d4ed8">E</text>
-          </g>
-        </g>
+    <div class="status-pill" id="feedbackText">Play the shown note</div>
 
-        <!-- Right Side: Staff Space Labels (Beginner Mode) -->
-        <g class="staff-guide" font-family="sans-serif" font-weight="800" text-anchor="middle">
-          <text x="545" y="36" font-size="11" fill="#16a34a" letter-spacing="1">SPACES</text>
-          <g transform="translate(545, 70)">
-            <rect x="-15" y="-10" width="30" height="20" rx="5" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-            <text y="5" font-size="13" fill="#15803d">E</text>
-          </g>
-          <g transform="translate(545, 90)">
-            <rect x="-15" y="-10" width="30" height="20" rx="5" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-            <text y="5" font-size="13" fill="#15803d">C</text>
-          </g>
-          <g transform="translate(545, 110)">
-            <rect x="-15" y="-10" width="30" height="20" rx="5" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-            <text y="5" font-size="13" fill="#15803d">A</text>
-          </g>
-          <g transform="translate(545, 130)">
-            <rect x="-15" y="-10" width="30" height="20" rx="5" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-            <text y="5" font-size="13" fill="#15803d">F</text>
-          </g>
-        </g>
-
-        <!-- Ledger Lines (Dynamic) -->
-        <g id="ledger-lines" stroke="#0f172a" stroke-width="2.5"></g>
-
-        <!-- Rendered Note -->
-        <g id="note-group">
-          <text id="sharp-symbol" x="298" y="108" font-size="30" font-weight="bold" fill="#0f172a" display="none">♯</text>
-          <ellipse id="note-head" cx="330" cy="100" rx="12" ry="8.5" transform="rotate(-18 330 100)" fill="#0f172a" />
-          <line id="note-stem" x1="341" y1="100" x2="341" y2="45" stroke="#0f172a" stroke-width="2.5" />
-        </g>
-      </svg>
-    </main>
-
-    <section class="piano-wrapper">
-      <div class="piano" id="piano"></div>
-    </section>
+    <div class="score-box">
+      <div class="score-item"><span>Score</span><strong id="scoreVal">0</strong></div>
+      <div class="score-item best"><span id="bestLabel">Best</span><strong id="bestVal">0</strong></div>
+    </div>
   </div>
 
-  <script>
-    const NOTES = [
-      { pitch: "C",  y: 160, freq: 261.63, ledger: [160], sharp: false },
-      { pitch: "C#", y: 160, freq: 277.18, ledger: [160], sharp: true  },
-      { pitch: "D",  y: 150, freq: 293.66, ledger: [],    sharp: false },
-      { pitch: "D#", y: 150, freq: 311.13, ledger: [],    sharp: true  },
-      { pitch: "E",  y: 140, freq: 329.63, ledger: [],    sharp: false },
-      { pitch: "F",  y: 130, freq: 349.23, ledger: [],    sharp: false },
-      { pitch: "F#", y: 130, freq: 369.99, ledger: [],    sharp: true  },
-      { pitch: "G",  y: 120, freq: 392.00, ledger: [],    sharp: false },
-      { pitch: "G#", y: 120, freq: 415.30, ledger: [],    sharp: true  },
-      { pitch: "A",  y: 110, freq: 440.00, ledger: [],    sharp: false },
-      { pitch: "A#", y: 110, freq: 466.16, ledger: [],    sharp: true  },
-      { pitch: "B",  y: 100, freq: 493.88, ledger: [],    sharp: false },
-      { pitch: "C",  y: 90,  freq: 523.25, ledger: [],    sharp: false },
-      { pitch: "C#", y: 90,  freq: 554.37, ledger: [],    sharp: true  },
-      { pitch: "D",  y: 80,  freq: 587.33, ledger: [],    sharp: false },
-      { pitch: "D#", y: 80,  freq: 622.25, ledger: [],    sharp: true  },
-      { pitch: "E",  y: 70,  freq: 659.25, ledger: [],    sharp: false },
-      { pitch: "F",  y: 60,  freq: 698.46, ledger: [],    sharp: false },
-      { pitch: "F#", y: 60,  freq: 739.99, ledger: [],    sharp: true  },
-      { pitch: "G",  y: 50,  freq: 783.99, ledger: [],    sharp: false },
-      { pitch: "G#", y: 50,  freq: 830.61, ledger: [],    sharp: true  },
-      { pitch: "A",  y: 40,  freq: 880.00, ledger: [40],  sharp: false }
-    ];
+  <div class="stage">
+    <svg id="staffSvg" viewBox="0 0 800 175" preserveAspectRatio="none">
+      <!-- Static staff & labels rendered via JS -->
+      <g id="staffBase"></g>
+      <!-- Dynamic notes rendered via JS -->
+      <g id="notesLayer"></g>
+    </svg>
 
-    const WHITE_KEYS = [
-      { pitch: "C", freq: 261.63 }, { pitch: "D", freq: 293.66 }, { pitch: "E", freq: 329.63 },
-      { pitch: "F", freq: 349.23 }, { pitch: "G", freq: 392.00 }, { pitch: "A", freq: 440.00 },
-      { pitch: "B", freq: 493.88 }, { pitch: "C", freq: 523.25 }, { pitch: "D", freq: 587.33 },
-      { pitch: "E", freq: 659.25 }, { pitch: "F", freq: 698.46 }, { pitch: "G", freq: 783.99 },
-      { pitch: "A", freq: 880.00 }, { pitch: "B", freq: 987.77 }
-    ];
+    <div class="overlay hidden" id="slideOverlay">
+      <h2 id="overlayTitle">Slide Test</h2>
+      <p id="overlayMsg">Play each note before it reaches the red line (up to 5 notes on screen).</p>
+      <button id="overlayBtn">Start Slide Test</button>
+    </div>
+  </div>
 
-    const BLACK_KEYS = [
-      { pitch: "C#", afterWhiteIndex: 0,  freq: 277.18 },
-      { pitch: "D#", afterWhiteIndex: 1,  freq: 311.13 },
-      { pitch: "F#", afterWhiteIndex: 3,  freq: 369.99 },
-      { pitch: "G#", afterWhiteIndex: 4,  freq: 415.30 },
-      { pitch: "A#", afterWhiteIndex: 5,  freq: 466.16 },
-      { pitch: "C#", afterWhiteIndex: 7,  freq: 554.37 },
-      { pitch: "D#", afterWhiteIndex: 8,  freq: 622.25 },
-      { pitch: "F#", afterWhiteIndex: 10, freq: 739.99 },
-      { pitch: "G#", afterWhiteIndex: 11, freq: 830.61 },
-      { pitch: "A#", afterWhiteIndex: 12, freq: 932.33 }
-    ];
+  <div class="piano-wrap">
+    <div class="piano" id="piano"></div>
+  </div>
+</div>
 
-    let score = 0;
-    let bestScore = parseInt(localStorage.getItem("pianoQuizBest") || "0", 10);
-    let currentNote = null;
-    let audioCtx = null;
-    let lockInput = false;
-
-    const scoreEl = document.getElementById("score");
-    const bestScoreEl = document.getElementById("best-score");
-    const feedbackEl = document.getElementById("feedback");
-    const chkSharps = document.getElementById("chk-sharps");
-    const btnBeginner = document.getElementById("btn-beginner");
-    const btnExpert = document.getElementById("btn-expert");
-    const pianoEl = document.getElementById("piano");
-
-    bestScoreEl.textContent = bestScore;
-
-    function playTone(freq) {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
+<script>
+(() => {
+  // --- Audio Engine (Web Audio API) ---
+  let audioCtx = null;
+  function playTone(freq) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = "triangle";
+      osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now);
-
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.35, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-
+      gain.gain.exponentialRampToValueAtTime(0.28, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.56);
+      osc.stop(now + 0.46);
+    } catch (e) {}
+  }
+
+  // --- Note Definitions (C4 to A5) ---
+  // step: 0 = C4 (ledger below), 1 = D4, 2 = E4 (bottom line), ..., 10 = F5 (top line), 11 = G5, 12 = A5
+  const ALL_NOTES = [
+    { name: 'C', sharp: false, label: 'C',  step: 0,  freq: 261.63 },
+    { name: 'C', sharp: true,  label: 'C♯', step: 0,  freq: 277.18 },
+    { name: 'D', sharp: false, label: 'D',  step: 1,  freq: 293.66 },
+    { name: 'D', sharp: true,  label: 'D♯', step: 1,  freq: 311.13 },
+    { name: 'E', sharp: false, label: 'E',  step: 2,  freq: 329.63 },
+    { name: 'F', sharp: false, label: 'F',  step: 3,  freq: 349.23 },
+    { name: 'F', sharp: true,  label: 'F♯', step: 3,  freq: 369.99 },
+    { name: 'G', sharp: false, label: 'G',  step: 4,  freq: 392.00 },
+    { name: 'G', sharp: true,  label: 'G♯', step: 4,  freq: 415.30 },
+    { name: 'A', sharp: false, label: 'A',  step: 5,  freq: 440.00 },
+    { name: 'A', sharp: true,  label: 'A♯', step: 5,  freq: 466.16 },
+    { name: 'B', sharp: false, label: 'B',  step: 6,  freq: 493.88 },
+    { name: 'C', sharp: false, label: 'C',  step: 7,  freq: 523.25 },
+    { name: 'C', sharp: true,  label: 'C♯', step: 7,  freq: 554.37 },
+    { name: 'D', sharp: false, label: 'D',  step: 8,  freq: 587.33 },
+    { name: 'D', sharp: true,  label: 'D♯', step: 8,  freq: 622.25 },
+    { name: 'E', sharp: false, label: 'E',  step: 9,  freq: 659.25 },
+    { name: 'F', sharp: false, label: 'F',  step: 10, freq: 698.46 },
+    { name: 'F', sharp: true,  label: 'F♯', step: 10, freq: 739.99 },
+    { name: 'G', sharp: false, label: 'G',  step: 11, freq: 783.99 },
+    { name: 'G', sharp: true,  label: 'G♯', step: 11, freq: 830.61 },
+    { name: 'A', sharp: false, label: 'A',  step: 12, freq: 880.00 }
+  ];
+
+  // --- Staff Geometry (800 x 175 viewBox) ---
+  const LINE_STEPS = [2, 4, 6, 8, 10]; // E4, G4, B4, D5, F5
+  const SPACE_STEPS = [3, 5, 7, 9];    // F4, A4, C5, E5
+  const STEP_Y_C4 = 144;
+  const STEP_DELTA = 9.5; // half-space height (line spacing = 19)
+  const STAFF_LEFT = 105;
+  const STAFF_RIGHT = 695;
+  const HIT_BAR_X = 185;
+  const SPAWN_X = 675;
+
+  function stepToY(step) {
+    return STEP_Y_C4 - step * STEP_DELTA;
+  }
+
+  // --- State ---
+  let gameMode = 'classic'; // 'classic' | 'slide'
+  let slideSpeedKey = 'normal'; // 'slow' | 'normal' | 'fast'
+  let difficulty = 'beginner'; // 'beginner' | 'expert'
+  let includeSharps = true;
+
+  const SPEED_CONFIG = {
+    slow:   { label: 'Slow',   pxPerSec: 46,  spawnMinGap: 155 },
+    normal: { label: 'Normal', pxPerSec: 82,  spawnMinGap: 130 },
+    fast:   { label: 'Fast',   pxPerSec: 132, spawnMinGap: 115 }
+  };
+
+  let score = 0;
+  let bestClassic = parseInt(localStorage.getItem('pianoQuiz_bestClassic') || '0', 10);
+  let bestSlideBySpeed = {
+    slow:   parseInt(localStorage.getItem('pianoQuiz_bestSlide_slow') || '0', 10),
+    normal: parseInt(localStorage.getItem('pianoQuiz_bestSlide_normal') || '0', 10),
+    fast:   parseInt(localStorage.getItem('pianoQuiz_bestSlide_fast') || '0', 10)
+  };
+
+  let classicNote = null;
+
+  // Slide mode state
+  let slideNotes = [];
+  let slideRunning = false;
+  let slideGameOver = false;
+  let slideRafId = null;
+  let lastFrameTime = 0;
+
+  // --- DOM Refs ---
+  const appRoot = document.getElementById('appRoot');
+  const staffBase = document.getElementById('staffBase');
+  const notesLayer = document.getElementById('notesLayer');
+  const pianoEl = document.getElementById('piano');
+  const feedbackText = document.getElementById('feedbackText');
+  const scoreVal = document.getElementById('scoreVal');
+  const bestLabel = document.getElementById('bestLabel');
+  const bestVal = document.getElementById('bestVal');
+  const slideOverlay = document.getElementById('slideOverlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayMsg = document.getElementById('overlayMsg');
+  const overlayBtn = document.getElementById('overlayBtn');
+  const speedSeg = document.getElementById('speedSeg');
+  const sharpsToggle = document.getElementById('sharpsToggle');
+
+  function getActiveSlideBest() {
+    return bestSlideBySpeed[slideSpeedKey] || 0;
+  }
+
+  function updateScoreUI() {
+    scoreVal.textContent = score;
+    if (gameMode === 'classic') {
+      bestLabel.textContent = 'Best';
+      bestVal.textContent = bestClassic;
+    } else {
+      bestLabel.textContent = `Best (${SPEED_CONFIG[slideSpeedKey].label})`;
+      bestVal.textContent = getActiveSlideBest();
+    }
+  }
+
+  function setFeedback(msg, type = '') {
+    feedbackText.textContent = msg;
+    feedbackText.className = 'status-pill' + (type ? ' ' + type : '');
+  }
+
+  function getNotePool() {
+    return includeSharps ? ALL_NOTES : ALL_NOTES.filter(n => !n.sharp);
+  }
+
+  function pickRandomNote(excludeNote = null) {
+    const pool = getNotePool();
+    let candidate = pool[Math.floor(Math.random() * pool.length)];
+    if (excludeNote && pool.length > 1) {
+      let guard = 0;
+      while (candidate.label === excludeNote.label && candidate.step === excludeNote.step && guard < 10) {
+        candidate = pool[Math.floor(Math.random() * pool.length)];
+        guard++;
+      }
+    }
+    return candidate;
+  }
+
+  // --- Render Static Staff + Left Line Labels + Right Space Labels ---
+  function renderStaffBase() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    staffBase.innerHTML = '';
+
+    function el(tag, attrs, textContent) {
+      const node = document.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (textContent !== undefined) node.textContent = textContent;
+      return node;
     }
 
-    function buildPiano() {
-      pianoEl.innerHTML = "";
-      const totalWhite = WHITE_KEYS.length;
+    // 5 Staff Lines
+    LINE_STEPS.forEach(step => {
+      const y = stepToY(step);
+      staffBase.appendChild(el('line', {
+        x1: STAFF_LEFT, y1: y, x2: STAFF_RIGHT, y2: y,
+        stroke: '#1e293b', 'stroke-width': 2
+      }));
+    });
 
-      WHITE_KEYS.forEach((k) => {
-        const keyBtn = document.createElement("div");
-        keyBtn.className = "white-key";
-        keyBtn.dataset.pitch = k.pitch;
-        keyBtn.innerHTML = `<span class="key-label">${k.pitch}</span>`;
-        keyBtn.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          handleKeyPress(k.pitch, k.freq, keyBtn);
-        });
-        pianoEl.appendChild(keyBtn);
+    // Left & Right End Vertical Bars
+    const topY = stepToY(10);
+    const botY = stepToY(2);
+    staffBase.appendChild(el('line', { x1: STAFF_LEFT, y1: topY, x2: STAFF_LEFT, y2: botY, stroke: '#1e293b', 'stroke-width': 3 }));
+    staffBase.appendChild(el('line', { x1: STAFF_RIGHT, y1: topY, x2: STAFF_RIGHT, y2: botY, stroke: '#1e293b', 'stroke-width': 3 }));
+
+    // Treble Clef Symbol
+    const clef = el('text', {
+      x: STAFF_LEFT + 10,
+      y: stepToY(3) + 6,
+      'font-size': '86',
+      'font-family': 'Georgia, serif',
+      fill: '#0f172a'
+    }, '𝄞');
+    staffBase.appendChild(clef);
+
+    // Target Hit Bar in Slide Mode
+    if (gameMode === 'slide') {
+      staffBase.appendChild(el('line', {
+        x1: HIT_BAR_X, y1: topY - 22, x2: HIT_BAR_X, y2: botY + 24,
+        stroke: '#ef4444', 'stroke-width': 3.5, 'stroke-dasharray': '6 4'
+      }));
+      staffBase.appendChild(el('text', {
+        x: HIT_BAR_X, y: topY - 26,
+        'text-anchor': 'middle',
+        'font-size': '10',
+        'font-weight': '800',
+        fill: '#dc2626'
+      }, 'TARGET'));
+    }
+
+    // Beginner Mode: Line Labels on Left, Space Labels on Right
+    if (difficulty === 'beginner') {
+      const lineNames = [
+        { step: 2, letter: 'E' },
+        { step: 4, letter: 'G' },
+        { step: 6, letter: 'B' },
+        { step: 8, letter: 'D' },
+        { step: 10, letter: 'F' }
+      ];
+
+      staffBase.appendChild(el('text', {
+        x: 54, y: topY - 14,
+        'text-anchor': 'middle',
+        'font-size': '10',
+        'font-weight': '800',
+        fill: '#2563eb'
+      }, 'LINES'));
+
+      lineNames.forEach(item => {
+        const y = stepToY(item.step);
+        staffBase.appendChild(el('rect', {
+          x: 38, y: y - 8, width: 32, height: 16, rx: 4,
+          fill: '#2563eb'
+        }));
+        staffBase.appendChild(el('text', {
+          x: 54, y: y + 4,
+          'text-anchor': 'middle',
+          'font-size': '11',
+          'font-weight': '800',
+          fill: '#ffffff'
+        }, item.letter));
+        staffBase.appendChild(el('line', {
+          x1: 72, y1: y, x2: STAFF_LEFT - 4, y2: y,
+          stroke: '#93c5fd', 'stroke-width': 1.5, 'stroke-dasharray': '3 2'
+        }));
       });
 
-      BLACK_KEYS.forEach((k) => {
-        const keyBtn = document.createElement("div");
-        keyBtn.className = "black-key";
-        keyBtn.dataset.pitch = k.pitch;
-        const leftPercent = ((k.afterWhiteIndex + 1) / totalWhite) * 100 - 2.2;
-        keyBtn.style.left = `${leftPercent}%`;
-        keyBtn.innerHTML = `<span class="key-label">${k.pitch.replace("#", "♯")}</span>`;
-        keyBtn.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          handleKeyPress(k.pitch, k.freq, keyBtn);
-        });
-        pianoEl.appendChild(keyBtn);
+      const spaceNames = [
+        { step: 3, letter: 'F' },
+        { step: 5, letter: 'A' },
+        { step: 7, letter: 'C' },
+        { step: 9, letter: 'E' }
+      ];
+
+      staffBase.appendChild(el('text', {
+        x: 746, y: topY - 14,
+        'text-anchor': 'middle',
+        'font-size': '10',
+        'font-weight': '800',
+        fill: '#059669'
+      }, 'SPACES'));
+
+      spaceNames.forEach(item => {
+        const y = stepToY(item.step);
+        staffBase.appendChild(el('rect', {
+          x: 730, y: y - 8, width: 32, height: 16, rx: 4,
+          fill: '#059669'
+        }));
+        staffBase.appendChild(el('text', {
+          x: 746, y: y + 4,
+          'text-anchor': 'middle',
+          'font-size': '11',
+          'font-weight': '800',
+          fill: '#ffffff'
+        }, item.letter));
+        staffBase.appendChild(el('line', {
+          x1: STAFF_RIGHT + 4, y1: y, x2: 728, y2: y,
+          stroke: '#6ee7b7', 'stroke-width': 1.5, 'stroke-dasharray': '3 2'
+        }));
       });
     }
+  }
 
-    function pickRandomNote() {
-      const includeSharps = chkSharps.checked;
-      const pool = includeSharps ? NOTES : NOTES.filter(n => !n.sharp);
-      let next;
-      do {
-        next = pool[Math.floor(Math.random() * pool.length)];
-      } while (currentNote && next.pitch === currentNote.pitch && next.y === currentNote.y);
-      currentNote = next;
-      renderNote(currentNote);
+  // --- Render Notes on Staff ---
+  function drawSingleNote(svgNS, noteObj, x, isLead = false) {
+    const g = document.createElementNS(svgNS, 'g');
+    const y = stepToY(noteObj.step);
+    const color = isLead ? '#dc2626' : '#0f172a';
+
+    // Ledger line for C4 (step 0) or A5 (step 12)
+    if (noteObj.step === 0 || noteObj.step === 12) {
+      const ledger = document.createElementNS(svgNS, 'line');
+      ledger.setAttribute('x1', x - 20);
+      ledger.setAttribute('y1', y);
+      ledger.setAttribute('x2', x + 20);
+      ledger.setAttribute('y2', y);
+      ledger.setAttribute('stroke', color);
+      ledger.setAttribute('stroke-width', 2.4);
+      g.appendChild(ledger);
     }
 
-    function renderNote(note) {
-      const noteHead = document.getElementById("note-head");
-      const noteStem = document.getElementById("note-stem");
-      const sharpSym = document.getElementById("sharp-symbol");
-      const ledgerGroup = document.getElementById("ledger-lines");
+    // Sharp symbol
+    if (noteObj.sharp) {
+      const sharpTxt = document.createElementNS(svgNS, 'text');
+      sharpTxt.setAttribute('x', x - 24);
+      sharpTxt.setAttribute('y', y + 7);
+      sharpTxt.setAttribute('font-size', '22');
+      sharpTxt.setAttribute('font-weight', '800');
+      sharpTxt.setAttribute('fill', color);
+      sharpTxt.textContent = '♯';
+      g.appendChild(sharpTxt);
+    }
 
-      noteHead.setAttribute("cy", note.y);
-      noteHead.setAttribute("transform", `rotate(-18 330 ${note.y})`);
+    // Notehead
+    const head = document.createElementNS(svgNS, 'ellipse');
+    head.setAttribute('cx', x);
+    head.setAttribute('cy', y);
+    head.setAttribute('rx', 11.5);
+    head.setAttribute('ry', 8.2);
+    head.setAttribute('transform', `rotate(-18 ${x} ${y})`);
+    head.setAttribute('fill', color);
+    g.appendChild(head);
 
-      if (note.y <= 100) {
-        noteStem.setAttribute("x1", "319");
-        noteStem.setAttribute("x2", "319");
-        noteStem.setAttribute("y1", note.y);
-        noteStem.setAttribute("y2", note.y + 52);
+    // Stem (up if below B4, down if B4 or above)
+    const stem = document.createElementNS(svgNS, 'line');
+    if (noteObj.step < 6) {
+      stem.setAttribute('x1', x + 10);
+      stem.setAttribute('y1', y - 2);
+      stem.setAttribute('x2', x + 10);
+      stem.setAttribute('y2', y - 44);
+    } else {
+      stem.setAttribute('x1', x - 10);
+      stem.setAttribute('y1', y + 2);
+      stem.setAttribute('x2', x - 10);
+      stem.setAttribute('y2', y + 44);
+    }
+    stem.setAttribute('stroke', color);
+    stem.setAttribute('stroke-width', 2.4);
+    g.appendChild(stem);
+
+    return g;
+  }
+
+  function renderNotes() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    notesLayer.innerHTML = '';
+
+    if (gameMode === 'classic') {
+      if (classicNote) {
+        notesLayer.appendChild(drawSingleNote(svgNS, classicNote, 400, false));
+      }
+    } else {
+      slideNotes.forEach((item, idx) => {
+        notesLayer.appendChild(drawSingleNote(svgNS, item.note, item.x, idx === 0));
+      });
+    }
+  }
+
+  // --- Build 2-Octave Piano Keyboard (C4 to B5) ---
+  const KEY_LAYOUT = [
+    { label: 'C',  sharp: false, freq: 261.63 },
+    { label: 'C♯', sharp: true,  freq: 277.18 },
+    { label: 'D',  sharp: false, freq: 293.66 },
+    { label: 'D♯', sharp: true,  freq: 311.13 },
+    { label: 'E',  sharp: false, freq: 329.63 },
+    { label: 'F',  sharp: false, freq: 349.23 },
+    { label: 'F♯', sharp: true,  freq: 369.99 },
+    { label: 'G',  sharp: false, freq: 392.00 },
+    { label: 'G♯', sharp: true,  freq: 415.30 },
+    { label: 'A',  sharp: false, freq: 440.00 },
+    { label: 'A♯', sharp: true,  freq: 466.16 },
+    { label: 'B',  sharp: false, freq: 493.88 },
+    { label: 'C',  sharp: false, freq: 523.25 },
+    { label: 'C♯', sharp: true,  freq: 554.37 },
+    { label: 'D',  sharp: false, freq: 587.33 },
+    { label: 'D♯', sharp: true,  freq: 622.25 },
+    { label: 'E',  sharp: false, freq: 659.25 },
+    { label: 'F',  sharp: false, freq: 698.46 },
+    { label: 'F♯', sharp: true,  freq: 739.99 },
+    { label: 'G',  sharp: false, freq: 783.99 },
+    { label: 'G♯', sharp: true,  freq: 830.61 },
+    { label: 'A',  sharp: false, freq: 880.00 },
+    { label: 'A♯', sharp: true,  freq: 932.33 },
+    { label: 'B',  sharp: false, freq: 987.77 }
+  ];
+
+  function buildPiano() {
+    pianoEl.innerHTML = '';
+    const whiteKeys = KEY_LAYOUT.filter(k => !k.sharp);
+    const totalWhites = whiteKeys.length; // 14 white keys
+    const whiteWidthPct = 100 / totalWhites;
+    const blackWidthPct = whiteWidthPct * 0.62;
+
+    let whiteIndex = 0;
+    KEY_LAYOUT.forEach(k => {
+      const btn = document.createElement('div');
+      btn.dataset.label = k.label;
+      btn.dataset.freq = k.freq;
+
+      const lbl = document.createElement('span');
+      lbl.className = 'key-label';
+      lbl.textContent = k.label;
+      btn.appendChild(lbl);
+
+      if (!k.sharp) {
+        btn.className = 'white-key';
+        pianoEl.appendChild(btn);
+        whiteIndex++;
       } else {
-        noteStem.setAttribute("x1", "341");
-        noteStem.setAttribute("x2", "341");
-        noteStem.setAttribute("y1", note.y);
-        noteStem.setAttribute("y2", note.y - 52);
+        btn.className = 'black-key';
+        btn.style.width = `${blackWidthPct}%`;
+        btn.style.left = `calc(${whiteIndex * whiteWidthPct}% - ${blackWidthPct / 2}%)`;
+        pianoEl.appendChild(btn);
       }
 
-      if (note.sharp) {
-        sharpSym.setAttribute("y", note.y + 9);
-        sharpSym.setAttribute("display", "inline");
-      } else {
-        sharpSym.setAttribute("display", "none");
-      }
-
-      ledgerGroup.innerHTML = "";
-      note.ledger.forEach(ly => {
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        line.setAttribute("x1", "306");
-        line.setAttribute("x2", "354");
-        line.setAttribute("y1", ly);
-        line.setAttribute("y2", ly);
-        ledgerGroup.appendChild(line);
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handleKeyPress(k.label, k.freq, btn);
       });
+    });
+  }
+
+  function flashKey(btn, isGood) {
+    const cls = isGood ? 'flash-good' : 'flash-bad';
+    btn.classList.add(cls);
+    setTimeout(() => btn.classList.remove(cls), 180);
+  }
+
+  // --- Gameplay Logic ---
+  function nextClassicQuestion() {
+    classicNote = pickRandomNote(classicNote);
+    renderNotes();
+  }
+
+  function stopSlideLoop() {
+    slideRunning = false;
+    if (slideRafId) {
+      cancelAnimationFrame(slideRafId);
+      slideRafId = null;
+    }
+  }
+
+  function startSlideGame() {
+    stopSlideLoop();
+    score = 0;
+    slideGameOver = false;
+    slideRunning = true;
+    slideNotes = [];
+    updateScoreUI();
+    slideOverlay.classList.add('hidden');
+    setFeedback(`Slide Test (${SPEED_CONFIG[slideSpeedKey].label}) — Play lead red note!`, '');
+
+    // Spawn initial note
+    slideNotes.push({ note: pickRandomNote(), x: SPAWN_X });
+    renderNotes();
+
+    lastFrameTime = performance.now();
+    slideRafId = requestAnimationFrame(slideTick);
+  }
+
+  function triggerSlideGameOver(reason) {
+    stopSlideLoop();
+    slideGameOver = true;
+    const speedInfo = SPEED_CONFIG[slideSpeedKey];
+    const modeBest = getActiveSlideBest();
+    overlayTitle.textContent = 'Game Over!';
+    overlayMsg.textContent = `${reason} • ${speedInfo.label} Score: ${score} | Best (${speedInfo.label}): ${modeBest}`;
+    overlayBtn.textContent = 'Play Again';
+    slideOverlay.classList.remove('hidden');
+    setFeedback(reason, 'err');
+  }
+
+  function slideTick(now) {
+    if (!slideRunning) return;
+    const dt = Math.min((now - lastFrameTime) / 1000, 0.1);
+    lastFrameTime = now;
+
+    const cfg = SPEED_CONFIG[slideSpeedKey];
+
+    // Move notes left
+    for (let i = 0; i < slideNotes.length; i++) {
+      slideNotes[i].x -= cfg.pxPerSec * dt;
     }
 
-    function handleKeyPress(pitch, freq, keyEl) {
-      playTone(freq);
-      if (lockInput || !currentNote) return;
+    // Spawn up to 5 notes when rightmost note has moved far enough left
+    if (slideNotes.length < 5) {
+      const rightmostX = slideNotes.length > 0 ? slideNotes[slideNotes.length - 1].x : 0;
+      if (slideNotes.length === 0 || (SPAWN_X - rightmostX) >= cfg.spawnMinGap) {
+        const lastNote = slideNotes.length > 0 ? slideNotes[slideNotes.length - 1].note : null;
+        slideNotes.push({ note: pickRandomNote(lastNote), x: SPAWN_X });
+      }
+    }
 
-      if (pitch === currentNote.pitch) {
-        lockInput = true;
+    // Check if frontmost note touched the red target bar
+    if (slideNotes.length > 0 && slideNotes[0].x <= HIT_BAR_X + 10) {
+      const missedLabel = slideNotes[0].note.label;
+      renderNotes();
+      triggerSlideGameOver(`Missed ${missedLabel}! It hit the bar.`);
+      return;
+    }
+
+    renderNotes();
+    slideRafId = requestAnimationFrame(slideTick);
+  }
+
+  function handleKeyPress(pressedLabel, freq, btnEl) {
+    playTone(freq);
+
+    if (gameMode === 'classic') {
+      if (!classicNote) return;
+      if (pressedLabel === classicNote.label) {
         score++;
-        scoreEl.textContent = score;
-        if (score > bestScore) {
-          bestScore = score;
-          bestScoreEl.textContent = bestScore;
-          localStorage.setItem("pianoQuizBest", String(bestScore));
+        if (score > bestClassic) {
+          bestClassic = score;
+          localStorage.setItem('pianoQuiz_bestClassic', String(bestClassic));
         }
-        feedbackEl.textContent = `Correct! (${pitch.replace("#", "♯")})`;
-        feedbackEl.className = "fb-correct";
-        keyEl.classList.add("correct-flash");
-
-        setTimeout(() => {
-          keyEl.classList.remove("correct-flash");
-          feedbackEl.textContent = "Tap the matching key";
-          feedbackEl.className = "fb-neutral";
-          lockInput = false;
-          pickRandomNote();
-        }, 420);
+        updateScoreUI();
+        flashKey(btnEl, true);
+        setFeedback(`Correct! (${pressedLabel})`, 'ok');
+        nextClassicQuestion();
       } else {
         score = 0;
-        scoreEl.textContent = score;
-        feedbackEl.textContent = `Wrong (${pitch.replace("#", "♯")}) — Score Reset!`;
-        feedbackEl.className = "fb-wrong";
-        keyEl.classList.add("wrong-flash");
-        setTimeout(() => keyEl.classList.remove("wrong-flash"), 400);
+        updateScoreUI();
+        flashKey(btnEl, false);
+        setFeedback(`Wrong (${pressedLabel}) — Score reset!`, 'err');
+      }
+    } else {
+      // Slide Test Mode
+      if (!slideRunning || slideNotes.length === 0) return;
+      const target = slideNotes[0].note;
+      if (pressedLabel === target.label) {
+        slideNotes.shift();
+        score++;
+        if (score > getActiveSlideBest()) {
+          bestSlideBySpeed[slideSpeedKey] = score;
+          localStorage.setItem(`pianoQuiz_bestSlide_${slideSpeedKey}`, String(score));
+        }
+        updateScoreUI();
+        flashKey(btnEl, true);
+        setFeedback(`Hit ${pressedLabel}!`, 'ok');
+
+        // Ensure at least 1 note on screen immediately
+        if (slideNotes.length === 0) {
+          slideNotes.push({ note: pickRandomNote(target), x: SPAWN_X });
+        }
+        renderNotes();
+      } else {
+        flashKey(btnEl, false);
+        triggerSlideGameOver(`Wrong key! Pressed ${pressedLabel}, needed ${target.label}.`);
       }
     }
+  }
 
-    btnBeginner.addEventListener("click", () => {
-      document.body.classList.remove("expert-mode");
-      btnBeginner.classList.add("active");
-      btnExpert.classList.remove("active");
-    });
+  // --- UI Event Listeners ---
+  document.getElementById('gameModeSeg').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const nextMode = btn.dataset.gamemode;
+    if (nextMode === gameMode) return;
 
-    btnExpert.addEventListener("click", () => {
-      document.body.classList.add("expert-mode");
-      btnExpert.classList.add("active");
-      btnBeginner.classList.remove("active");
-    });
+    gameMode = nextMode;
+    document.querySelectorAll('#gameModeSeg button').forEach(b => b.classList.toggle('active', b === btn));
 
-    chkSharps.addEventListener("change", () => {
-      pickRandomNote();
-    });
+    score = 0;
+    renderStaffBase();
 
-    buildPiano();
-    pickRandomNote();
-  </script>
+    if (gameMode === 'classic') {
+      stopSlideLoop();
+      speedSeg.classList.add('hidden');
+      slideOverlay.classList.add('hidden');
+      updateScoreUI();
+      setFeedback('Play the shown note', '');
+      nextClassicQuestion();
+    } else {
+      speedSeg.classList.remove('hidden');
+      notesLayer.innerHTML = '';
+      updateScoreUI();
+      overlayTitle.textContent = 'Slide Test';
+      overlayMsg.textContent = 'Play each note before it touches the red line (up to 5 notes on screen).';
+      overlayBtn.textContent = 'Start Slide Test';
+      slideOverlay.classList.remove('hidden');
+      setFeedback('Press Start Slide Test', '');
+    }
+  });
+
+  speedSeg.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    slideSpeedKey = btn.dataset.speed;
+    document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('active', b === btn));
+    updateScoreUI();
+    if (slideRunning) {
+      setFeedback(`Speed: ${SPEED_CONFIG[slideSpeedKey].label}`, '');
+    }
+  });
+
+  document.getElementById('diffSeg').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    difficulty = btn.dataset.diff;
+    document.querySelectorAll('#diffSeg button').forEach(b => b.classList.toggle('active', b === btn));
+    appRoot.classList.toggle('hide-labels', difficulty === 'expert');
+    renderStaffBase();
+  });
+
+  sharpsToggle.addEventListener('change', () => {
+    includeSharps = sharpsToggle.checked;
+    if (gameMode === 'classic') {
+      nextClassicQuestion();
+    } else if (slideRunning) {
+      // Filter out any sharp notes currently sliding if sharps were turned off
+      if (!includeSharps) {
+        slideNotes = slideNotes.filter(item => !item.note.sharp);
+        if (slideNotes.length === 0) {
+          slideNotes.push({ note: pickRandomNote(), x: SPAWN_X });
+        }
+        renderNotes();
+      }
+    }
+  });
+
+  overlayBtn.addEventListener('click', startSlideGame);
+
+  // --- Init ---
+  buildPiano();
+  renderStaffBase();
+  updateScoreUI();
+  nextClassicQuestion();
+})();
+</script>
 </body>
 </html>
