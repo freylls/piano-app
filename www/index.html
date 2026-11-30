@@ -167,7 +167,7 @@
       background: #0f172a;
       color: var(--accent);
       white-space: nowrap;
-      max-width: 240px;
+      max-width: 260px;
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -716,23 +716,33 @@
     let customSongRaw = localStorage.getItem("pnq_song_notes") || SONG_PRESETS.lionKing.notes;
     let customSongSequence = [];
     let customSongIndex = 0;
-    const SONG_WINDOW_SIZE = 5;
+    let customSongPlayed = 0;
 
     // Acoustic Piano Web Audio Engine
     let audioCtx = null;
     let masterComp = null;
+    let hammerNoiseBuffer = null;
 
     function initAudio() {
       if (!audioCtx) {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AudioContext();
         masterComp = audioCtx.createDynamicsCompressor();
-        masterComp.threshold.setValueAtTime(-16, audioCtx.currentTime);
-        masterComp.knee.setValueAtTime(18, audioCtx.currentTime);
-        masterComp.ratio.setValueAtTime(6, audioCtx.currentTime);
-        masterComp.attack.setValueAtTime(0.004, audioCtx.currentTime);
-        masterComp.release.setValueAtTime(0.18, audioCtx.currentTime);
+        masterComp.threshold.setValueAtTime(-14, audioCtx.currentTime);
+        masterComp.knee.setValueAtTime(16, audioCtx.currentTime);
+        masterComp.ratio.setValueAtTime(5, audioCtx.currentTime);
+        masterComp.attack.setValueAtTime(0.003, audioCtx.currentTime);
+        masterComp.release.setValueAtTime(0.25, audioCtx.currentTime);
         masterComp.connect(audioCtx.destination);
+
+        // Pre-render short noise buffer for felt hammer attack transient
+        const sampleRate = audioCtx.sampleRate;
+        const len = Math.floor(sampleRate * 0.045);
+        hammerNoiseBuffer = audioCtx.createBuffer(1, len, sampleRate);
+        const data = hammerNoiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.008));
+        }
       }
       if (audioCtx.state === "suspended") {
         audioCtx.resume();
@@ -744,29 +754,38 @@
       const now = audioCtx.currentTime;
       const freq = 440 * Math.pow(2, (midi - 69) / 12);
 
+      // Register scaling: lower notes sustain longer and have richer upper partials
+      const registerScale = Math.max(0.75, Math.min(1.28, 72 / midi));
+      const sustainTime = 3.1 * registerScale;
+
       const noteGain = audioCtx.createGain();
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(Math.min(freq * 7.5, 6500), now);
-      filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.6, 420), now + 1.3);
-      filter.Q.setValueAtTime(0.9, now);
+      const soundboardFilter = audioCtx.createBiquadFilter();
+      soundboardFilter.type = "lowpass";
+      soundboardFilter.frequency.setValueAtTime(Math.min(freq * 9.5, 8200), now);
+      soundboardFilter.frequency.exponentialRampToValueAtTime(Math.min(freq * 3.2, 2400), now + 0.35);
+      soundboardFilter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.4, 340), now + sustainTime);
+      soundboardFilter.Q.setValueAtTime(0.7, now);
 
+      // Two-stage acoustic piano decay (prompt initial bloom + long singing soundboard tail)
       noteGain.gain.setValueAtTime(0.0001, now);
-      noteGain.gain.linearRampToValueAtTime(0.42, now + 0.008);
-      noteGain.gain.exponentialRampToValueAtTime(0.14, now + 0.28);
-      noteGain.gain.exponentialRampToValueAtTime(0.0008, now + 1.75);
+      noteGain.gain.linearRampToValueAtTime(0.46, now + 0.006);
+      noteGain.gain.exponentialRampToValueAtTime(0.22, now + 0.42);
+      noteGain.gain.exponentialRampToValueAtTime(0.0006, now + sustainTime);
 
-      filter.connect(noteGain);
+      soundboardFilter.connect(noteGain);
       noteGain.connect(masterComp);
 
-      // Harmonics with slight piano string inharmonicity & unison chorus
+      // Triple-string unison detuning + stretched piano overtones
       const partials = [
-        { ratio: 1.0,    amp: 0.55, type: "triangle", decay: 1.75 },
-        { ratio: 1.0014, amp: 0.28, type: "sine",     decay: 1.65 },
-        { ratio: 2.001,  amp: 0.30, type: "sine",     decay: 1.15 },
-        { ratio: 3.003,  amp: 0.14, type: "sine",     decay: 0.75 },
-        { ratio: 4.007,  amp: 0.07, type: "sine",     decay: 0.45 },
-        { ratio: 5.012,  amp: 0.03, type: "sine",     decay: 0.28 }
+        { ratio: 1.0,    amp: 0.46, type: "triangle", decay: sustainTime },
+        { ratio: 0.9991, amp: 0.24, type: "sine",     decay: sustainTime * 0.96 },
+        { ratio: 1.0012, amp: 0.24, type: "sine",     decay: sustainTime * 0.98 },
+        { ratio: 2.0008, amp: 0.32, type: "sine",     decay: sustainTime * 0.72 },
+        { ratio: 2.0022, amp: 0.14, type: "sine",     decay: sustainTime * 0.68 },
+        { ratio: 3.0025, amp: 0.18, type: "sine",     decay: sustainTime * 0.48 },
+        { ratio: 4.006,  amp: 0.10, type: "sine",     decay: sustainTime * 0.32 },
+        { ratio: 5.012,  amp: 0.05, type: "sine",     decay: sustainTime * 0.20 },
+        { ratio: 6.020,  amp: 0.025, type: "sine",    decay: sustainTime * 0.13 }
       ];
 
       partials.forEach(p => {
@@ -776,27 +795,46 @@
         osc.frequency.setValueAtTime(freq * p.ratio, now);
 
         pGain.gain.setValueAtTime(0.0001, now);
-        pGain.gain.linearRampToValueAtTime(p.amp, now + 0.006);
-        pGain.gain.exponentialRampToValueAtTime(0.0005, now + p.decay);
+        pGain.gain.linearRampToValueAtTime(p.amp, now + 0.005);
+        pGain.gain.exponentialRampToValueAtTime(0.0004, now + p.decay);
 
         osc.connect(pGain);
-        pGain.connect(filter);
+        pGain.connect(soundboardFilter);
         osc.start(now);
-        osc.stop(now + p.decay + 0.05);
+        osc.stop(now + p.decay + 0.06);
       });
 
-      // Subtle felt hammer transient
-      const hammerOsc = audioCtx.createOscillator();
-      const hammerGain = audioCtx.createGain();
-      hammerOsc.type = "triangle";
-      hammerOsc.frequency.setValueAtTime(freq * 4.2, now);
-      hammerOsc.frequency.exponentialRampToValueAtTime(freq * 1.1, now + 0.028);
-      hammerGain.gain.setValueAtTime(0.14, now);
-      hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
-      hammerOsc.connect(hammerGain);
-      hammerGain.connect(masterComp);
-      hammerOsc.start(now);
-      hammerOsc.stop(now + 0.04);
+      // Felt hammer knock (bandpass noise burst + woody body thump)
+      if (hammerNoiseBuffer) {
+        const noiseSrc = audioCtx.createBufferSource();
+        noiseSrc.buffer = hammerNoiseBuffer;
+
+        const hammerBand = audioCtx.createBiquadFilter();
+        hammerBand.type = "bandpass";
+        hammerBand.frequency.setValueAtTime(Math.min(freq * 4.5, 3200), now);
+        hammerBand.Q.setValueAtTime(1.6, now);
+
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(0.22, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+
+        noiseSrc.connect(hammerBand);
+        hammerBand.connect(noiseGain);
+        noiseGain.connect(masterComp);
+        noiseSrc.start(now);
+      }
+
+      const bodyOsc = audioCtx.createOscillator();
+      const bodyGain = audioCtx.createGain();
+      bodyOsc.type = "sine";
+      bodyOsc.frequency.setValueAtTime(Math.min(freq * 2.5, 520), now);
+      bodyOsc.frequency.exponentialRampToValueAtTime(95, now + 0.032);
+      bodyGain.gain.setValueAtTime(0.16, now);
+      bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.036);
+      bodyOsc.connect(bodyGain);
+      bodyGain.connect(masterComp);
+      bodyOsc.start(now);
+      bodyOsc.stop(now + 0.045);
     }
 
     // Build 2-Octave Piano Keyboard (C4 to B5 = 14 white keys + 10 black keys)
@@ -1027,7 +1065,6 @@
       }
       const note = customSongSequence[customSongIndex];
       customSongIndex = (customSongIndex + 1) % customSongSequence.length;
-      updateSongHUD();
       return note;
     }
 
@@ -1088,6 +1125,10 @@
           classicBest = score;
           localStorage.setItem("pnq_classic_best", classicBest);
         }
+        if (noteSource === "custom" && customSongSequence.length > 0) {
+          customSongPlayed = (customSongPlayed + 1) % customSongSequence.length;
+          updateSongHUD();
+        }
         flashKey(keyEl, true);
         setFeedback(`Correct! (${nextSlot.note.letter.replace("#", "♯")})`, "good");
         updateScoreUI();
@@ -1100,8 +1141,17 @@
       } else {
         score = 0;
         flashKey(keyEl, false);
-        setFeedback(`Wrong! Expected ${nextSlot.note.letter.replace("#", "♯")}`, "bad");
         updateScoreUI();
+
+        if (noteSource === "custom" && customSongSequence.length > 0) {
+          customSongIndex = 0;
+          customSongPlayed = 0;
+          updateSongHUD();
+          setFeedback(`Wrong! Expected ${nextSlot.note.letter.replace("#", "♯")} — Song restarted!`, "bad");
+          initClassicRound();
+        } else {
+          setFeedback(`Wrong! Expected ${nextSlot.note.letter.replace("#", "♯")}`, "bad");
+        }
       }
     }
 
@@ -1119,6 +1169,11 @@
       slideNotes = [];
       slideGameOver = false;
       slideSpawnTimer = 0;
+      if (noteSource === "custom") {
+        customSongIndex = 0;
+        customSongPlayed = 0;
+        updateSongHUD();
+      }
       document.getElementById("game-over-overlay").classList.remove("show");
       updateScoreUI();
       setFeedback("Play the red note before it hits the line!", "");
@@ -1132,11 +1187,17 @@
     function triggerSlideGameOver(reason) {
       slideGameOver = true;
       stopSlideLoop();
+      if (noteSource === "custom") {
+        customSongIndex = 0;
+        customSongPlayed = 0;
+        updateSongHUD();
+      }
       const cap = slideSpeed.charAt(0).toUpperCase() + slideSpeed.slice(1);
+      const songNote = noteSource === "custom" ? " | Song reset" : "";
       document.getElementById("game-over-msg").textContent =
-        `${reason} | Score: ${score} | Best (${cap}): ${slideBests[slideSpeed]}`;
+        `${reason}${songNote} | Score: ${score} | Best (${cap}): ${slideBests[slideSpeed]}`;
       document.getElementById("game-over-overlay").classList.add("show");
-      setFeedback("Game Over!", "bad");
+      setFeedback(noteSource === "custom" ? "Failed — Song restarted!" : "Game Over!", "bad");
     }
 
     function slideTick(now) {
@@ -1181,6 +1242,10 @@
         if (score > slideBests[slideSpeed]) {
           slideBests[slideSpeed] = score;
           localStorage.setItem(`pnq_slide_best_${slideSpeed}`, score);
+        }
+        if (noteSource === "custom" && customSongSequence.length > 0) {
+          customSongPlayed = (customSongPlayed + 1) % customSongSequence.length;
+          updateSongHUD();
         }
         flashKey(keyEl, true);
         setFeedback(`Hit ${lead.note.letter.replace("#", "♯")}!`, "good");
@@ -1236,6 +1301,7 @@
       customSongRaw = rawNotes.trim();
       customSongSequence = res.notes;
       customSongIndex = 0;
+      customSongPlayed = 0;
 
       if (saveToStorage) {
         localStorage.setItem("pnq_song_title", customSongTitle);
@@ -1255,12 +1321,15 @@
       const titleBadge = document.getElementById("song-title-badge");
       const progBadge = document.getElementById("song-progress-badge");
       titleBadge.textContent = `🎵 ${customSongTitle}`;
-      const current = Math.min(customSongIndex + 1, customSongSequence.length);
+      const current = Math.min(customSongPlayed + 1, customSongSequence.length);
       progBadge.textContent = `Note ${current} / ${customSongSequence.length}`;
     }
 
     function restartCustomSong() {
       customSongIndex = 0;
+      customSongPlayed = 0;
+      score = 0;
+      updateScoreUI();
       updateSongHUD();
       if (gameMode === "classic") initClassicRound();
       else startSlideGame();
@@ -1292,7 +1361,10 @@
       updateNoteSourceUI();
 
       score = 0;
+      customSongIndex = 0;
+      customSongPlayed = 0;
       updateScoreUI();
+      updateSongHUD();
 
       if (newMode === "classic") {
         setFeedback("Play the highlighted note!", "");
@@ -1333,6 +1405,7 @@
       btn.addEventListener("click", () => {
         noteSource = btn.dataset.source;
         customSongIndex = 0;
+        customSongPlayed = 0;
         updateNoteSourceUI();
         score = 0;
         updateScoreUI();
@@ -1350,6 +1423,13 @@
         classicCount = Number(btn.dataset.count);
         document.querySelectorAll("#note-count-seg button").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
+        if (noteSource === "custom") {
+          customSongIndex = 0;
+          customSongPlayed = 0;
+          score = 0;
+          updateScoreUI();
+          updateSongHUD();
+        }
         initClassicRound();
       });
     });
