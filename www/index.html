@@ -472,6 +472,38 @@
       display: none;
     }
 
+    /* Centralized settings menu */
+    .settings-trigger { font-size: 12px; padding: 7px 12px; }
+    #settings-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(2, 6, 23, 0.72);
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    #settings-modal.open { display: flex; }
+    .settings-card {
+      width: min(440px, 96vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid var(--panel-light);
+      border-radius: 14px;
+      background: var(--panel);
+      box-shadow: 0 20px 50px rgba(0,0,0,.5);
+    }
+    .settings-card .modal-header h3 { font-size: 16px; color: var(--accent); }
+    .settings-section { display: flex; flex-direction: column; gap: 7px; }
+    .settings-section .seg { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
+    .settings-section .seg button { font-size: 12px; padding: 7px 10px; }
+    .settings-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+
     .hidden {
       display: none !important;
     }
@@ -486,66 +518,75 @@
 
   <div class="app">
     <div class="topbar">
-      <!-- Game Mode Selector -->
-      <div class="group">
-        <div class="seg" id="game-mode-seg">
-          <button data-mode="classic" class="active">Classic</button>
-          <button data-mode="slide">Slide Test</button>
-          <button data-mode="song">Custom Song</button>
-        </div>
-      </div>
-
-      <!-- Classic Note Count -->
-      <div class="group" id="classic-controls">
-        <span class="sub-label">Notes</span>
-        <div class="seg" id="note-count-seg">
-          <button data-count="1" class="active">1</button>
-          <button data-count="2">2</button>
-          <button data-count="3">3</button>
-          <button data-count="4">4</button>
-          <button data-count="5">5</button>
-        </div>
-      </div>
-
-      <!-- Slide Speed Selector -->
-      <div class="group hidden" id="slide-controls">
-        <span class="sub-label">Speed</span>
-        <div class="seg" id="speed-seg">
-          <button data-speed="slow">Slow</button>
-          <button data-speed="normal" class="active">Normal</button>
-          <button data-speed="fast">Fast</button>
-        </div>
-      </div>
-
-      <!-- Custom Song Controls -->
-      <div class="group hidden" id="song-controls">
-        <button class="btn btn-action" id="edit-song-btn">✏️ Edit Song</button>
-        <button class="btn btn-action" id="restart-song-btn">↺ Restart</button>
-      </div>
-
-      <!-- Difficulty & Sharps -->
-      <div class="group">
-        <div class="seg" id="diff-seg">
-          <button data-diff="beginner" class="active">Beginner</button>
-          <button data-diff="expert">Expert</button>
-        </div>
-        <label class="toggle-chip" id="sharps-wrap">
-          <input type="checkbox" id="sharps-toggle" checked />
-          <span>Sharps ♯</span>
-        </label>
-      </div>
-
-      <!-- Live Feedback -->
+      <button class="btn btn-action settings-trigger" id="settings-btn">⚙️ Settings</button>
       <div class="feedback-pill" id="feedback">Play the highlighted note!</div>
-
-      <!-- Scores -->
       <div class="scores">
         <div class="score-box" id="score-box">Score: <span id="score-val">0</span></div>
         <div class="score-box" id="best-box"><span id="best-label">Best</span>: <span id="best-val">0</span></div>
       </div>
     </div>
 
-    <!-- Sheet Music Staff -->
+    <div id="settings-modal" aria-hidden="true">
+      <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="modal-header">
+          <h3 id="settings-title">⚙️ Game Settings</h3>
+          <button class="btn btn-action" id="close-settings-btn" aria-label="Close settings">✕</button>
+        </div>
+        <div class="settings-section">
+          <span class="sub-label">Game Mode</span>
+          <div class="seg" id="game-mode-seg">
+            <button data-mode="classic" class="active">Classic</button>
+            <button data-mode="slide">Slide Test</button>
+          </div>
+        </div>
+        <div class="settings-section">
+          <span class="sub-label">Note Source</span>
+          <div class="seg" id="source-seg">
+            <button data-source="random" class="active">Random</button>
+            <button data-source="custom">Custom Song</button>
+          </div>
+        </div>
+        <div class="settings-section" id="classic-controls">
+          <span class="sub-label">Notes per Round</span>
+          <div class="seg" id="note-count-seg">
+            <button data-count="1" class="active">1</button>
+            <button data-count="2">2</button>
+            <button data-count="3">3</button>
+            <button data-count="4">4</button>
+            <button data-count="5">5</button>
+          </div>
+        </div>
+        <div class="settings-section hidden" id="slide-controls">
+          <span class="sub-label">Slide Speed</span>
+          <div class="seg" id="speed-seg">
+            <button data-speed="slow">Slow</button>
+            <button data-speed="normal" class="active">Normal</button>
+            <button data-speed="fast">Fast</button>
+          </div>
+        </div>
+        <div class="settings-section hidden" id="song-controls">
+          <span class="sub-label">Custom Song</span>
+          <div class="settings-actions">
+            <button class="btn btn-action" id="edit-song-btn">✏️ Edit Song</button>
+            <button class="btn btn-action" id="restart-song-btn">↺ Restart Song</button>
+          </div>
+        </div>
+        <div class="settings-section">
+          <span class="sub-label">Difficulty</span>
+          <div class="seg" id="diff-seg">
+            <button data-diff="beginner" class="active">Beginner</button>
+            <button data-diff="expert">Expert</button>
+          </div>
+        </div>
+        <div class="settings-section" id="sharps-wrap">
+          <label class="toggle-chip">
+            <input type="checkbox" id="sharps-toggle" checked />
+            <span>Include Sharps ♯</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
     <div class="staff-card" id="staff-card">
       <div class="song-hud" id="song-hud">
         <div class="song-badge" id="song-title-badge">🦁 Can You Feel the Love Tonight</div>
@@ -643,7 +684,8 @@
     };
 
     // State
-    let gameMode = "classic"; // 'classic' | 'slide' | 'song'
+    let gameMode = "classic"; // 'classic' | 'slide'
+    let noteSource = "random"; // 'random' | 'custom'
     let difficulty = "beginner"; // 'beginner' | 'expert'
     let includeSharps = true;
     let classicCount = 1;
@@ -968,14 +1010,6 @@
         slideNotes.forEach((sn, idx) => {
           html += renderNoteGlyph(sn.note, sn.x, idx === 0, true);
         });
-      } else if (gameMode === "song") {
-        const remaining = customSongSequence.slice(customSongIndex, customSongIndex + SONG_WINDOW_SIZE);
-        const startX = 245;
-        const spacing = 95;
-        remaining.forEach((note, idx) => {
-          const x = startX + idx * spacing;
-          html += renderNoteGlyph(note, x, idx === 0, true);
-        });
       }
 
       svg.innerHTML = html;
@@ -985,6 +1019,26 @@
     function getRandomNote() {
       const pool = includeSharps ? NOTES : NOTES.filter(n => !n.sharp);
       return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function getNextNote() {
+      if (noteSource !== "custom" || customSongSequence.length === 0) {
+        return getRandomNote();
+      }
+      const note = customSongSequence[customSongIndex];
+      customSongIndex = (customSongIndex + 1) % customSongSequence.length;
+      updateSongHUD();
+      return note;
+    }
+
+    function updateNoteSourceUI() {
+      document.querySelectorAll("#source-seg button").forEach(button => {
+        button.classList.toggle("active", button.dataset.source === noteSource);
+      });
+      document.getElementById("song-controls").classList.toggle("hidden", noteSource !== "custom");
+      document.getElementById("song-hud").classList.toggle("visible", noteSource === "custom");
+      document.getElementById("sharps-wrap").classList.toggle("hidden", noteSource === "custom");
+      updateSongHUD();
     }
 
     function setFeedback(text, status) {
@@ -999,12 +1053,6 @@
       const scoreVal = document.getElementById("score-val");
       const bestLabel = document.getElementById("best-label");
       const bestVal = document.getElementById("best-val");
-
-      if (gameMode === "song") {
-        scoreBox.classList.add("hidden");
-        bestBox.classList.add("hidden");
-        return;
-      }
 
       scoreBox.classList.remove("hidden");
       bestBox.classList.remove("hidden");
@@ -1024,7 +1072,7 @@
     function initClassicRound() {
       classicSlots = [];
       for (let i = 0; i < classicCount; i++) {
-        classicSlots.push({ note: getRandomNote(), cleared: false });
+        classicSlots.push({ note: getNextNote(), cleared: false });
       }
       renderStaff();
     }
@@ -1076,7 +1124,7 @@
       setFeedback("Play the red note before it hits the line!", "");
 
       // Spawn initial note
-      slideNotes.push({ note: getRandomNote(), x: 740 });
+      slideNotes.push({ note: getNextNote(), x: 740 });
       lastFrameTime = performance.now();
       slideAnimId = requestAnimationFrame(slideTick);
     }
@@ -1104,7 +1152,7 @@
       if (slideNotes.length < 5 && slideSpawnTimer >= spawnInterval) {
         const lastX = slideNotes.length > 0 ? slideNotes[slideNotes.length - 1].x : 0;
         if (lastX < 630) {
-          slideNotes.push({ note: getRandomNote(), x: 755 });
+          slideNotes.push({ note: getNextNote(), x: 755 });
           slideSpawnTimer = 0;
         }
       }
@@ -1139,7 +1187,7 @@
         updateScoreUI();
 
         if (slideNotes.length === 0) {
-          slideNotes.push({ note: getRandomNote(), x: 755 });
+          slideNotes.push({ note: getNextNote(), x: 755 });
           slideSpawnTimer = 0;
         }
         renderStaff();
@@ -1195,9 +1243,10 @@
       }
 
       updateSongHUD();
-      if (gameMode === "song") {
-        setFeedback(`Playing: ${customSongTitle}`, "");
-        renderStaff();
+      if (noteSource === "custom") {
+        setFeedback(`Loaded: ${customSongTitle}`, "");
+        if (gameMode === "classic") initClassicRound();
+        else startSlideGame();
       }
       return { ok: true };
     }
@@ -1213,30 +1262,9 @@
     function restartCustomSong() {
       customSongIndex = 0;
       updateSongHUD();
+      if (gameMode === "classic") initClassicRound();
+      else startSlideGame();
       setFeedback(`Restarted: ${customSongTitle}`, "");
-      renderStaff();
-    }
-
-    function handleSongInput(pressedLetter, keyEl) {
-      if (customSongSequence.length === 0) return;
-      const targetNote = customSongSequence[customSongIndex];
-
-      if (pressedLetter === targetNote.letter) {
-        flashKey(keyEl, true);
-        customSongIndex++;
-
-        if (customSongIndex >= customSongSequence.length) {
-          setFeedback(`Song Complete! Restarting ${customSongTitle}...`, "good");
-          customSongIndex = 0;
-        } else {
-          setFeedback(`Good! Next: ${customSongSequence[customSongIndex].letter.replace("#", "♯")}`, "good");
-        }
-        updateSongHUD();
-        renderStaff();
-      } else {
-        flashKey(keyEl, false);
-        setFeedback(`Try again — play ${targetNote.letter.replace("#", "♯")}`, "bad");
-      }
     }
 
     // Unified Piano Key Handler
@@ -1246,8 +1274,6 @@
         handleClassicInput(pressedLetter, keyEl);
       } else if (gameMode === "slide") {
         handleSlideInput(pressedLetter, keyEl);
-      } else if (gameMode === "song") {
-        handleSongInput(pressedLetter, keyEl);
       }
     }
 
@@ -1263,9 +1289,7 @@
 
       document.getElementById("classic-controls").classList.toggle("hidden", newMode !== "classic");
       document.getElementById("slide-controls").classList.toggle("hidden", newMode !== "slide");
-      document.getElementById("song-controls").classList.toggle("hidden", newMode !== "song");
-      document.getElementById("sharps-wrap").classList.toggle("hidden", newMode === "song");
-      document.getElementById("song-hud").classList.toggle("visible", newMode === "song");
+      updateNoteSourceUI();
 
       score = 0;
       updateScoreUI();
@@ -1275,17 +1299,50 @@
         initClassicRound();
       } else if (newMode === "slide") {
         startSlideGame();
-      } else if (newMode === "song") {
-        customSongIndex = 0;
-        updateSongHUD();
-        setFeedback(`Play ${customSongTitle}`, "");
-        renderStaff();
       }
     }
+
+    // Settings menu controls
+    const settingsModal = document.getElementById("settings-modal");
+    function openSettings() {
+      settingsModal.classList.add("open");
+      settingsModal.setAttribute("aria-hidden", "false");
+    }
+    function closeSettings() {
+      settingsModal.classList.remove("open");
+      settingsModal.setAttribute("aria-hidden", "true");
+    }
+    document.getElementById("settings-btn").addEventListener("click", openSettings);
+    document.getElementById("close-settings-btn").addEventListener("click", closeSettings);
+    settingsModal.addEventListener("click", event => {
+      if (event.target === settingsModal) closeSettings();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        closeSettings();
+        closeSongModal();
+      }
+    });
 
     // UI Event Listeners
     document.querySelectorAll("#game-mode-seg button").forEach(btn => {
       btn.addEventListener("click", () => setGameMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll("#source-seg button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        noteSource = btn.dataset.source;
+        customSongIndex = 0;
+        updateNoteSourceUI();
+        score = 0;
+        updateScoreUI();
+        if (gameMode === "classic") {
+          setFeedback(noteSource === "custom" ? `Play: ${customSongTitle}` : "Play the highlighted note!", "");
+          initClassicRound();
+        } else {
+          startSlideGame();
+        }
+      });
     });
 
     document.querySelectorAll("#note-count-seg button").forEach(btn => {
@@ -1321,9 +1378,9 @@
 
     document.getElementById("sharps-toggle").addEventListener("change", (e) => {
       includeSharps = e.target.checked;
-      if (gameMode === "classic") {
+      if (noteSource === "random" && gameMode === "classic") {
         initClassicRound();
-      } else if (gameMode === "slide") {
+      } else if (noteSource === "random" && gameMode === "slide") {
         startSlideGame();
       }
     });
@@ -1382,6 +1439,7 @@
     buildKeyboard();
     loadCustomSong(customSongTitle, customSongRaw, false);
     updateScoreUI();
+    updateNoteSourceUI();
     initClassicRound();
   </script>
 </body>
