@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Piano Note Quiz</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Piano Note Quiz — Treble &amp; Grand Staff</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -12,9 +12,10 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --good: #22c55e;
-      --bad: #ef4444;
-      --warn: #f59e0b;
+      --accent-dark: #0284c7;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --gold: #facc15;
     }
 
     * {
@@ -23,1504 +24,1329 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
-      touch-action: manipulation;
     }
 
-    html, body {
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
 
-    /* Portrait rotation prompt */
-    #rotate-overlay {
+    /* Portrait mobile warning */
+    #rotate-warning {
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 9999;
       background: var(--bg);
+      z-index: 9999;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
       padding: 24px;
-      gap: 14px;
+      gap: 12px;
     }
 
-    #rotate-overlay .phone-icon {
-      font-size: 48px;
-      animation: tilt 1.8s ease-in-out infinite;
-    }
-
-    @keyframes tilt {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-90deg); }
-    }
-
-    @media (orientation: portrait) and (max-width: 768px) {
-      #rotate-overlay {
+    @media (max-width: 600px) and (orientation: portrait) {
+      #rotate-warning {
         display: flex;
       }
     }
 
-    .app {
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      width: 100%;
-      padding: env(safe-area-inset-top, 4px) env(safe-area-inset-right, 8px) env(safe-area-inset-bottom, 6px) env(safe-area-inset-left, 8px);
-      gap: 4px;
-    }
-
-    /* Top Control Bar */
-    .topbar {
+    /* Top Bar */
+    header {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      padding: 8px 16px;
       background: var(--panel);
-      border-radius: 10px;
-      padding: 4px 8px;
-      gap: 6px;
+      border-bottom: 1px solid #334155;
+      gap: 10px;
       flex-shrink: 0;
-      min-height: 38px;
-      flex-wrap: nowrap;
-      overflow-x: auto;
     }
 
-    .group {
+    .header-left, .header-right {
       display: flex;
       align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
+      gap: 10px;
     }
 
-    .seg {
-      display: inline-flex;
-      background: #0f172a;
-      border-radius: 7px;
-      padding: 2px;
-      gap: 2px;
-    }
-
-    .seg button, .btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 7px;
-      border-radius: 5px;
+    button {
+      background: var(--panel-light);
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
       cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.12s ease;
+      transition: transform 0.06s, background 0.15s;
     }
 
-    .seg button.active {
+    button:hover {
+      background: #475569;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.primary {
+      background: var(--accent-dark);
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
       background: var(--accent);
       color: #0f172a;
     }
 
-    .btn-action {
-      background: var(--panel-light);
-      color: var(--text);
-    }
-
-    .btn-action:active {
-      transform: scale(0.96);
-    }
-
-    .toggle-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+    .badge {
       background: #0f172a;
-      padding: 4px 8px;
-      border-radius: 7px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text);
-      cursor: pointer;
-    }
-
-    .toggle-chip input {
-      accent-color: var(--accent);
-      width: 13px;
-      height: 13px;
-    }
-
-    .sub-label {
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-
-    .feedback-pill {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
       color: var(--accent);
-      white-space: nowrap;
-      max-width: 260px;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
-    .feedback-pill.good { color: var(--good); }
-    .feedback-pill.bad { color: var(--bad); }
-
-    .scores {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      font-weight: 700;
+    .prompt-text {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--gold);
+      text-align: center;
     }
 
     .score-box {
-      background: #0f172a;
-      padding: 3px 8px;
-      border-radius: 6px;
-      white-space: nowrap;
+      display: flex;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
     }
 
-    .score-box span {
+    .score-box span strong {
       color: var(--accent);
     }
 
     /* Staff Area */
-    .staff-card {
-      position: relative;
-      flex: 1 1 46%;
-      min-height: 120px;
-      background: #ffffff;
-      border-radius: 12px;
+    #staff-container {
+      flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
+      background: #ffffff;
+      margin: 8px 12px;
+      border-radius: 12px;
+      position: relative;
       overflow: hidden;
-      box-shadow: inset 0 0 0 2px #cbd5e1;
+      min-height: 150px;
     }
 
     svg#staff-svg {
       width: 100%;
       height: 100%;
-      display: block;
-    }
-
-    /* Song Banner inside Staff */
-    .song-hud {
-      position: absolute;
-      top: 6px;
-      left: 12px;
-      right: 12px;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      pointer-events: none;
-      font-size: 11px;
-      font-weight: 700;
-      color: #334155;
-    }
-
-    .song-hud.visible {
-      display: flex;
-    }
-
-    .song-badge {
-      background: rgba(241, 245, 249, 0.92);
-      border: 1px solid #cbd5e1;
-      padding: 2px 8px;
-      border-radius: 6px;
-    }
-
-    /* Slide Game Over Overlay */
-    #game-over-overlay {
-      display: none;
-      position: absolute;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.88);
-      backdrop-filter: blur(3px);
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      z-index: 20;
-      color: #f8fafc;
-    }
-
-    #game-over-overlay.show {
-      display: flex;
-    }
-
-    #game-over-overlay h2 {
-      font-size: 20px;
-      color: var(--bad);
-    }
-
-    #game-over-overlay p {
-      font-size: 13px;
-      color: #e2e8f0;
-    }
-
-    .primary-btn {
-      background: var(--accent);
-      color: #0f172a;
-      border: none;
-      font-weight: 800;
-      font-size: 13px;
-      padding: 7px 18px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
-    /* Custom Song Editor Modal */
-    #song-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      background: rgba(15, 23, 42, 0.86);
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-    }
-
-    #song-modal.open {
-      display: flex;
-    }
-
-    .modal-card {
-      background: var(--panel);
-      border: 1px solid var(--panel-light);
-      border-radius: 14px;
-      width: min(640px, 96vw);
-      max-height: 92dvh;
-      display: flex;
-      flex-direction: column;
-      padding: 12px 14px;
-      gap: 8px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .modal-header h3 {
-      font-size: 15px;
-      color: var(--accent);
-    }
-
-    .modal-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .modal-input {
-      background: #0f172a;
-      border: 1px solid var(--panel-light);
-      color: var(--text);
-      border-radius: 7px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .modal-textarea {
-      width: 100%;
-      height: 84px;
-      background: #0f172a;
-      border: 1px solid var(--panel-light);
-      color: #f8fafc;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 12px;
-      line-height: 1.45;
-      resize: none;
-    }
-
-    .modal-hint {
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.35;
-    }
-
-    .modal-error {
-      font-size: 11px;
-      color: var(--bad);
-      font-weight: 700;
-      min-height: 15px;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
+      max-height: 290px;
     }
 
     /* Piano Keyboard */
-    .piano-wrap {
-      flex: 1 1 54%;
-      min-height: 115px;
-      background: #020617;
-      border-radius: 12px;
-      padding: 5px;
+    #keyboard-wrapper {
+      flex-shrink: 0;
+      padding: 6px 12px 12px;
+      background: #0b1120;
       display: flex;
+      justify-content: center;
+      overflow-x: auto;
     }
 
-    .piano {
+    #piano {
       position: relative;
       display: flex;
+      height: 155px;
+      min-width: 680px;
       width: 100%;
-      height: 100%;
+      max-width: 1240px;
     }
 
-    .white-key {
-      position: relative;
+    .key-white {
       flex: 1;
-      height: 100%;
       background: linear-gradient(180deg, #f8fafc 0%, #ffffff 85%, #e2e8f0 100%);
-      border: 1px solid #94a3b8;
+      border: 1px solid #64748b;
       border-radius: 0 0 8px 8px;
+      position: relative;
+      cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
       align-items: center;
       padding-bottom: 8px;
-      cursor: pointer;
       z-index: 1;
-      transition: background 0.06s;
+      transition: background 0.06s, transform 0.05s;
     }
 
-    .white-key:first-child { border-top-left-radius: 6px; }
-    .white-key:last-child { border-top-right-radius: 6px; }
+    .key-white:hover {
+      background: #f1f5f9;
+    }
 
-    .white-key.active {
-      background: #bae6fd;
+    .key-white.active {
+      background: #bae6fd !important;
       transform: translateY(2px);
     }
 
-    .white-key.correct-flash {
-      background: #bbf7d0 !important;
+    .key-white.correct {
+      background: #86efac !important;
     }
 
-    .white-key.wrong-flash {
-      background: #fecaca !important;
+    .key-white.wrong {
+      background: #fca5a5 !important;
     }
 
-    .white-key .key-label {
-      font-size: 12px;
-      font-weight: 800;
-      color: #334155;
-      pointer-events: none;
-    }
-
-    .black-key {
+    .key-black {
       position: absolute;
       top: 0;
-      width: 4.3%;
-      height: 61%;
-      background: linear-gradient(180deg, #334155 0%, #0f172a 85%, #020617 100%);
+      height: 96px;
+      background: linear-gradient(180deg, #334155 0%, #0f172a 90%);
       border: 1px solid #020617;
       border-radius: 0 0 6px 6px;
-      z-index: 3;
+      z-index: 2;
+      cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
       align-items: center;
       padding-bottom: 6px;
-      cursor: pointer;
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
-      transition: background 0.06s;
+      color: #f8fafc;
+      transition: background 0.06s, transform 0.05s;
     }
 
-    .black-key.active {
-      background: #0284c7;
+    .key-black:hover {
+      background: #1e293b;
+    }
+
+    .key-black.active {
+      background: #0284c7 !important;
       transform: translateY(2px);
     }
 
-    .black-key.correct-flash {
+    .key-black.correct {
       background: #16a34a !important;
     }
 
-    .black-key.wrong-flash {
+    .key-black.wrong {
       background: #dc2626 !important;
     }
 
-    .black-key .key-label {
-      font-size: 9px;
-      font-weight: 800;
+    .key-bind {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 4px;
+      margin-bottom: 3px;
+      opacity: 0.85;
+    }
+
+    .key-white .key-bind {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .key-black .key-bind {
+      background: #334155;
+      color: #e2e8f0;
+      font-size: 0.62rem;
+    }
+
+    .key-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .key-white .key-label {
+      color: #0f172a;
+    }
+
+    .key-black .key-label {
       color: #f8fafc;
-      pointer-events: none;
-      text-align: center;
-      line-height: 1.05;
+      font-size: 0.62rem;
     }
 
-    body.expert-mode .key-label {
-      display: none;
+    .expert-hide,
+    .binds-hide {
+      display: none !important;
     }
 
-    /* Centralized settings menu */
-    .settings-trigger { font-size: 12px; padding: 7px 12px; }
-    #settings-modal {
+    /* Overlays & Modals */
+    .overlay {
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 90;
-      background: rgba(2, 6, 23, 0.72);
+      background: rgba(2, 6, 23, 0.78);
+      z-index: 100;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 16px;
     }
-    #settings-modal.open { display: flex; }
-    .settings-card {
-      width: min(440px, 96vw);
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid #475569;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 540px;
       max-height: 90dvh;
       overflow-y: auto;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
-      padding: 16px;
-      border: 1px solid var(--panel-light);
-      border-radius: 14px;
-      background: var(--panel);
-      box-shadow: 0 20px 50px rgba(0,0,0,.5);
     }
-    .settings-card .modal-header h3 { font-size: 16px; color: var(--accent); }
-    .settings-section { display: flex; flex-direction: column; gap: 7px; }
-    .settings-section .seg { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
-    .settings-section .seg button { font-size: 12px; padding: 7px 10px; }
-    .settings-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 
-    .hidden {
-      display: none !important;
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 10px;
+    }
+
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .setting-group label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-row button.selected {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 84px;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 0.95rem;
+      resize: vertical;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <div id="rotate-overlay">
-    <div class="phone-icon">📱</div>
+
+  <!-- Portrait Warning -->
+  <div id="rotate-warning">
+    <div style="font-size: 3rem;">📱</div>
     <h2>Rotate Device Sideways</h2>
-    <p style="color:#94a3b8;font-size:14px;">Hold your phone in landscape mode to play the piano quiz.</p>
+    <p style="color: var(--muted);">Hold your phone in landscape mode to play.</p>
   </div>
 
-  <div class="app">
-    <div class="topbar">
-      <button class="btn btn-action settings-trigger" id="settings-btn">⚙️ Settings</button>
-      <div class="feedback-pill" id="feedback">Play the highlighted note!</div>
-      <div class="scores">
-        <div class="score-box" id="score-box">Score: <span id="score-val">0</span></div>
-        <div class="score-box" id="best-box"><span id="best-label">Best</span>: <span id="best-val">0</span></div>
+  <!-- Top Header -->
+  <header>
+    <div class="header-left">
+      <button id="btn-open-settings">⚙ Settings</button>
+      <span class="badge" id="layout-badge">🎼 Treble (C4–A5)</span>
+    </div>
+    <div class="prompt-text" id="prompt-text">Play the highlighted note!</div>
+    <div class="header-right">
+      <div class="score-box">
+        <span>Score: <strong id="score-val">0</strong></span>
+        <span>Best: <strong id="best-val">0</strong></span>
       </div>
     </div>
+  </header>
 
-    <div id="settings-modal" aria-hidden="true">
-      <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-        <div class="modal-header">
-          <h3 id="settings-title">⚙️ Game Settings</h3>
-          <button class="btn btn-action" id="close-settings-btn" aria-label="Close settings">✕</button>
-        </div>
-        <div class="settings-section">
-          <span class="sub-label">Game Mode</span>
-          <div class="seg" id="game-mode-seg">
-            <button data-mode="classic" class="active">Classic</button>
-            <button data-mode="slide">Slide Test</button>
-          </div>
-        </div>
-        <div class="settings-section">
-          <span class="sub-label">Note Source</span>
-          <div class="seg" id="source-seg">
-            <button data-source="random" class="active">Random</button>
-            <button data-source="custom">Custom Song</button>
-          </div>
-        </div>
-        <div class="settings-section" id="classic-controls">
-          <span class="sub-label">Notes per Round</span>
-          <div class="seg" id="note-count-seg">
-            <button data-count="1" class="active">1</button>
-            <button data-count="2">2</button>
-            <button data-count="3">3</button>
-            <button data-count="4">4</button>
-            <button data-count="5">5</button>
-          </div>
-        </div>
-        <div class="settings-section hidden" id="slide-controls">
-          <span class="sub-label">Slide Speed</span>
-          <div class="seg" id="speed-seg">
-            <button data-speed="slow">Slow</button>
-            <button data-speed="normal" class="active">Normal</button>
-            <button data-speed="fast">Fast</button>
-          </div>
-        </div>
-        <div class="settings-section hidden" id="song-controls">
-          <span class="sub-label">Custom Song</span>
-          <div class="settings-actions">
-            <button class="btn btn-action" id="edit-song-btn">✏️ Edit Song</button>
-            <button class="btn btn-action" id="restart-song-btn">↺ Restart Song</button>
-          </div>
-        </div>
-        <div class="settings-section">
-          <span class="sub-label">Difficulty</span>
-          <div class="seg" id="diff-seg">
-            <button data-diff="beginner" class="active">Beginner</button>
-            <button data-diff="expert">Expert</button>
-          </div>
-        </div>
-        <div class="settings-section" id="sharps-wrap">
-          <label class="toggle-chip">
-            <input type="checkbox" id="sharps-toggle" checked />
-            <span>Include Sharps ♯</span>
-          </label>
-        </div>
-      </div>
-    </div>
+  <!-- Staff Canvas -->
+  <div id="staff-container">
+    <svg id="staff-svg" viewBox="0 0 900 260" preserveAspectRatio="xMidYMid meet"></svg>
+  </div>
 
-    <div class="staff-card" id="staff-card">
-      <div class="song-hud" id="song-hud">
-        <div class="song-badge" id="song-title-badge">🦁 Can You Feel the Love Tonight</div>
-        <div class="song-badge" id="song-progress-badge">Note 1 / 48</div>
-      </div>
-      <svg id="staff-svg" viewBox="0 0 800 220" preserveAspectRatio="xMidYMid meet"></svg>
-      <div id="game-over-overlay">
-        <h2>Game Over!</h2>
-        <p id="game-over-msg">Score: 0 | Best: 0</p>
-        <button class="primary-btn" id="play-again-btn">Play Again</button>
-      </div>
-    </div>
+  <!-- Piano Keyboard -->
+  <div id="keyboard-wrapper">
+    <div id="piano"></div>
+  </div>
 
-    <!-- Two-Octave Piano Keyboard -->
-    <div class="piano-wrap">
-      <div class="piano" id="piano"></div>
+  <!-- Game Over Modal -->
+  <div class="overlay" id="gameover-overlay">
+    <div class="modal" style="max-width: 360px; text-align: center;">
+      <h2>Game Over!</h2>
+      <p style="font-size: 1.1rem;">Final Score: <strong id="final-score" style="color: var(--accent);">0</strong></p>
+      <button class="primary" id="btn-play-again">Play Again</button>
     </div>
   </div>
 
-  <!-- Custom Song Editor Modal -->
-  <div id="song-modal">
-    <div class="modal-card">
+  <!-- Settings Modal -->
+  <div class="overlay" id="settings-overlay">
+    <div class="modal">
       <div class="modal-header">
-        <h3>Custom Song Editor (Treble Clef)</h3>
-        <button class="btn btn-action" id="close-modal-btn">✕</button>
+        <h3>⚙ Game Settings</h3>
+        <button id="btn-close-settings">✕</button>
       </div>
-      <div class="modal-row">
-        <input type="text" id="song-title-input" class="modal-input" style="flex:1;" placeholder="Song Title" />
-        <button class="btn btn-action" id="preset-lion-btn">🦁 Lion King Default</button>
-        <button class="btn btn-action" id="preset-ode-btn">🎵 Ode to Joy</button>
-        <button class="btn btn-action" id="preset-twinkle-btn">⭐ Twinkle Star</button>
+
+      <div class="setting-group">
+        <label>Keyboard &amp; Clef Layout</label>
+        <div class="btn-row" data-setting="layout">
+          <button data-value="treble" class="selected">Treble Only (C4–A5)</button>
+          <button data-value="grand">Expanded: Bass + Treble (C2–A5)</button>
+        </div>
       </div>
-      <textarea id="song-notes-input" class="modal-textarea" placeholder="Enter treble notes separated by spaces, e.g. D4 E4 F4 G4 F4 C4 ..."></textarea>
-      <div class="modal-hint">
-        Supported treble range: <strong>C4</strong> to <strong>A5</strong> (use <strong>#</strong> for sharps, e.g., <strong>F#4</strong>, <strong>C#5</strong>; flats like <strong>Bb4</strong> are also accepted and mapped to sharps).
+
+      <div class="setting-group">
+        <label>Game Mode</label>
+        <div class="btn-row" data-setting="mode">
+          <button data-value="classic" class="selected">Classic</button>
+          <button data-value="slide">Slide Test</button>
+        </div>
       </div>
-      <div class="modal-error" id="modal-error"></div>
-      <div class="modal-actions">
-        <button class="btn btn-action" id="cancel-modal-btn">Cancel</button>
-        <button class="primary-btn" id="save-song-btn">Load & Play Song</button>
+
+      <div class="setting-group">
+        <label>Note Source</label>
+        <div class="btn-row" data-setting="source">
+          <button data-value="random" class="selected">Random</button>
+          <button data-value="song">Custom Song</button>
+        </div>
+      </div>
+
+      <div class="setting-group" id="group-notes-per-round">
+        <label>Notes per Round</label>
+        <div class="btn-row" data-setting="notesPerRound">
+          <button data-value="1" class="selected">1</button>
+          <button data-value="2">2</button>
+          <button data-value="3">3</button>
+          <button data-value="4">4</button>
+          <button data-value="5">5</button>
+        </div>
+      </div>
+
+      <div class="setting-group" id="group-slide-speed">
+        <label>Slide Speed</label>
+        <div class="btn-row" data-setting="slideSpeed">
+          <button data-value="slow">Slow</button>
+          <button data-value="normal" class="selected">Normal</button>
+          <button data-value="fast">Fast</button>
+        </div>
+      </div>
+
+      <div class="setting-group" id="group-slide-easy">
+        <label>Slide Mode Option</label>
+        <div class="btn-row" data-setting="slideEasy">
+          <button data-value="false" class="selected">Standard (Game Over at Line)</button>
+          <button data-value="true">Easy (Pause Until Played)</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label>Custom Song</label>
+        <div class="btn-row">
+          <button id="btn-open-song">✏ Edit Song</button>
+          <button id="btn-restart-song">↺ Restart Song</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label>Difficulty</label>
+        <div class="btn-row" data-setting="difficulty">
+          <button data-value="beginner" class="selected">Beginner</button>
+          <button data-value="expert">Expert</button>
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="chk-sharps" checked />
+        <span>Include Sharps ♯</span>
+      </label>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="chk-key-hints" checked />
+        <span>Show Keyboard Shortcuts (Q–\) on Keys</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="overlay" id="song-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="song-modal-title">Custom Song Editor (Treble Clef)</h3>
+        <button id="btn-close-song">✕</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="preset-btn" data-preset="lion">🦁 Lion King</button>
+        <button class="preset-btn" data-preset="ode">🎵 Ode to Joy</button>
+        <button class="preset-btn" data-preset="twinkle">⭐ Twinkle</button>
+        <button class="preset-btn" data-preset="canon">🎻 Canon (Grand)</button>
+      </div>
+
+      <p style="font-size: 0.85rem; color: var(--muted);">
+        Range: <strong id="song-range-label">C4–A5</strong> (sharps like <strong>F#4</strong> or flats like <strong>Bb4</strong> supported).
+      </p>
+
+      <textarea id="song-textarea">E4 G4 A4 G4 E4 C4 D4 E4 G4 E4 D4</textarea>
+
+      <div class="btn-row" style="justify-content: flex-end;">
+        <button id="btn-cancel-song">Cancel</button>
+        <button class="primary" id="btn-save-song">Load &amp; Play Song</button>
       </div>
     </div>
   </div>
 
   <script>
-    // Treble Clef Note Definitions (C4 to A5)
-    // step: diatonic steps above C4 (C4=0, D4=1, E4=2 [bottom line], F4=3, G4=4, A4=5, B4=6, C5=7, D5=8, E5=9, F5=10 [top line], G5=11, A5=12)
-    const NOTES = [
-      { id: "C4",  letter: "C",  sharp: false, step: 0,  midi: 60 },
-      { id: "C#4", letter: "C#", sharp: true,  step: 0,  midi: 61 },
-      { id: "D4",  letter: "D",  sharp: false, step: 1,  midi: 62 },
-      { id: "D#4", letter: "D#", sharp: true,  step: 1,  midi: 63 },
-      { id: "E4",  letter: "E",  sharp: false, step: 2,  midi: 64 },
-      { id: "F4",  letter: "F",  sharp: false, step: 3,  midi: 65 },
-      { id: "F#4", letter: "F#", sharp: true,  step: 3,  midi: 66 },
-      { id: "G4",  letter: "G",  sharp: false, step: 4,  midi: 67 },
-      { id: "G#4", letter: "G#", sharp: true,  step: 4,  midi: 68 },
-      { id: "A4",  letter: "A",  sharp: false, step: 5,  midi: 69 },
-      { id: "A#4", letter: "A#", sharp: true,  step: 5,  midi: 70 },
-      { id: "B4",  letter: "B",  sharp: false, step: 6,  midi: 71 },
-      { id: "C5",  letter: "C",  sharp: false, step: 7,  midi: 72 },
-      { id: "C#5", letter: "C#", sharp: true,  step: 7,  midi: 73 },
-      { id: "D5",  letter: "D",  sharp: false, step: 8,  midi: 74 },
-      { id: "D#5", letter: "D#", sharp: true,  step: 8,  midi: 75 },
-      { id: "E5",  letter: "E",  sharp: false, step: 9,  midi: 76 },
-      { id: "F5",  letter: "F",  sharp: false, step: 10, midi: 77 },
-      { id: "F#5", letter: "F#", sharp: true,  step: 10, midi: 78 },
-      { id: "G5",  letter: "G",  sharp: false, step: 11, midi: 79 },
-      { id: "G#5", letter: "G#", sharp: true,  step: 11, midi: 80 },
-      { id: "A5",  letter: "A",  sharp: false, step: 12, midi: 81 }
-    ];
-
-    const NOTE_MAP = Object.fromEntries(NOTES.map(n => [n.id, n]));
-
-    // Enharmonic flat aliases so pasted sheet music with Bb/Eb/Ab/Db/Gb works seamlessly
-    const FLAT_ALIASES = {
-      "DB4": "C#4", "EB4": "D#4", "GB4": "F#4", "AB4": "G#4", "BB4": "A#4",
-      "DB5": "C#5", "EB5": "D#5", "GB5": "F#5", "AB5": "G#5", "BB5": "A#5"
+    // --- 1. Note Definitions & Keyboard Bindings (C4–A5 bound to Q–\ and 2–=) ---
+    const KEY_BINDINGS = {
+      'q': 'C4',
+      'w': 'D4',
+      'e': 'E4',
+      'r': 'F4',
+      't': 'G4',
+      'y': 'A4',
+      'u': 'B4',
+      'i': 'C5',
+      'o': 'D5',
+      'p': 'E5',
+      '[': 'F5',
+      ']': 'G5',
+      '\\': 'A5',
+      '2': 'C#4',
+      '3': 'D#4',
+      '5': 'F#4',
+      '6': 'G#4',
+      '7': 'A#4',
+      '9': 'C#5',
+      '0': 'D#5',
+      '-': 'F#5',
+      '=': 'G#5'
     };
 
-    // Presets (Treble Clef Melody Only)
-    const SONG_PRESETS = {
-      lionKing: {
-        title: "Can You Feel the Love Tonight (Lion King)",
-        notes: "D4 E4 F4 G4 F4 C4 D4 E4 F4 G4 F4 D4 E4 F4 G4 F4 C4 A4 A#4 A4 G4 A4 G4 D4 E4 F4 G4 F4 C4 D4 E4 F4 G4 F4 D4 E4 F4 C5 C5 A4 F4 D4 A#4 A4 G4 A4 G4 C5 C5 A4 G4 C5 A4 F4 D4 C4 C4 F4 A#4 A4 G4 D4 E4 F4 C5 C5 C5 A4 F4 F4 D4 A#4 A4 G4 F4"
-      },
-      odeToJoy: {
-        title: "Ode to Joy (Beethoven)",
-        notes: "E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4 C4 C4"
-      },
-      twinkle: {
-        title: "Twinkle, Twinkle, Little Star",
-        notes: "C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4 G4 G4 F4 F4 E4 E4 D4 G4 G4 F4 F4 E4 E4 D4 C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4"
-      }
-    };
+    const NOTE_TO_KEY = Object.fromEntries(
+      Object.entries(KEY_BINDINGS).map(([k, n]) => [n, k.toUpperCase()])
+    );
 
-    // State
-    let gameMode = "classic"; // 'classic' | 'slide'
-    let noteSource = "random"; // 'random' | 'custom'
-    let difficulty = "beginner"; // 'beginner' | 'expert'
-    let includeSharps = true;
-    let classicCount = 1;
-    let slideSpeed = "normal"; // 'slow' | 'normal' | 'fast'
+    const ALL_NOTES = [];
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const DIATONIC_ORDER = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
-    let score = 0;
-    let classicBest = Number(localStorage.getItem("pnq_classic_best") || 0);
-    let slideBests = {
-      slow: Number(localStorage.getItem("pnq_slide_best_slow") || 0),
-      normal: Number(localStorage.getItem("pnq_slide_best_normal") || 0),
-      fast: Number(localStorage.getItem("pnq_slide_best_fast") || 0)
-    };
-
-    // Classic Queue: array of { note, cleared }
-    let classicSlots = [];
-
-    // Slide Test State
-    const SPEED_PX_PER_SEC = { slow: 68, normal: 112, fast: 168 };
-    const TARGET_LINE_X = 165;
-    let slideNotes = [];
-    let slideAnimId = null;
-    let lastFrameTime = 0;
-    let slideSpawnTimer = 0;
-    let slideGameOver = false;
-
-    // Custom Song State
-    let customSongTitle = localStorage.getItem("pnq_song_title") || SONG_PRESETS.lionKing.title;
-    let customSongRaw = localStorage.getItem("pnq_song_notes") || SONG_PRESETS.lionKing.notes;
-    let customSongSequence = [];
-    let customSongIndex = 0;
-    let customSongPlayed = 0;
-
-    // Acoustic Piano Web Audio Engine
-    let audioCtx = null;
-    let masterComp = null;
-    let hammerNoiseBuffer = null;
-
-    function initAudio() {
-      if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContext();
-        masterComp = audioCtx.createDynamicsCompressor();
-        masterComp.threshold.setValueAtTime(-14, audioCtx.currentTime);
-        masterComp.knee.setValueAtTime(16, audioCtx.currentTime);
-        masterComp.ratio.setValueAtTime(5, audioCtx.currentTime);
-        masterComp.attack.setValueAtTime(0.003, audioCtx.currentTime);
-        masterComp.release.setValueAtTime(0.25, audioCtx.currentTime);
-        masterComp.connect(audioCtx.destination);
-
-        // Pre-render short noise buffer for felt hammer attack transient
-        const sampleRate = audioCtx.sampleRate;
-        const len = Math.floor(sampleRate * 0.045);
-        hammerNoiseBuffer = audioCtx.createBuffer(1, len, sampleRate);
-        const data = hammerNoiseBuffer.getChannelData(0);
-        for (let i = 0; i < len; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.008));
+    function buildNoteCatalog() {
+      for (let oct = 2; oct <= 5; oct++) {
+        for (let i = 0; i < NOTE_NAMES.length; i++) {
+          const name = NOTE_NAMES[i];
+          if (oct === 5 && i > 9) break; // Stop at A5
+          const full = `${name}${oct}`;
+          const midi = (oct + 1) * 12 + i;
+          const freq = 440 * Math.pow(2, (midi - 69) / 12);
+          const baseLetter = name[0];
+          const isSharp = name.includes('#');
+          const stepFromC4 = (oct - 4) * 7 + DIATONIC_ORDER.indexOf(baseLetter);
+          ALL_NOTES.push({
+            full,
+            name,
+            baseLetter,
+            octave: oct,
+            isSharp,
+            midi,
+            freq,
+            stepFromC4,
+            keyHint: NOTE_TO_KEY[full] || ''
+          });
         }
       }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
+    }
+    buildNoteCatalog();
+
+    const NOTE_MAP = Object.fromEntries(ALL_NOTES.map(n => [n.full, n]));
+
+    const FLAT_TO_SHARP = {
+      'Db': 'C#', 'Eb': 'D#', 'Gb': 'F#', 'Ab': 'G#', 'Bb': 'A#'
+    };
+
+    function normalizeNoteToken(tok) {
+      const clean = tok.trim();
+      const match = clean.match(/^([A-Ga-g])([#b]?)(-?\d)$/);
+      if (!match) return null;
+      let letter = match[1].toUpperCase();
+      let acc = match[2];
+      const oct = match[3];
+      if (acc === 'b') {
+        const pair = letter + 'b';
+        if (FLAT_TO_SHARP[pair]) {
+          return FLAT_TO_SHARP[pair] + oct;
+        }
       }
+      return `${letter}${acc}${oct}`;
     }
 
-    function playPianoNote(midi) {
-      initAudio();
+    // --- 2. Acoustic-Style Piano Synthesizer (Web Audio API) ---
+    let audioCtx = null;
+    function playPianoNote(freq) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
       const now = audioCtx.currentTime;
-      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      const duration = 2.0;
 
-      // Register scaling: lower notes sustain longer and have richer upper partials
-      const registerScale = Math.max(0.75, Math.min(1.28, 72 / midi));
-      const sustainTime = 3.1 * registerScale;
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.0001, now);
+      masterGain.gain.linearRampToValueAtTime(0.32, now + 0.012);
+      masterGain.gain.exponentialRampToValueAtTime(0.11, now + 0.35);
+      masterGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
 
-      const noteGain = audioCtx.createGain();
-      const soundboardFilter = audioCtx.createBiquadFilter();
-      soundboardFilter.type = "lowpass";
-      soundboardFilter.frequency.setValueAtTime(Math.min(freq * 9.5, 8200), now);
-      soundboardFilter.frequency.exponentialRampToValueAtTime(Math.min(freq * 3.2, 2400), now + 0.35);
-      soundboardFilter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.4, 340), now + sustainTime);
-      soundboardFilter.Q.setValueAtTime(0.7, now);
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(Math.min(freq * 7, 5200), now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.8, 420), now + duration);
 
-      // Two-stage acoustic piano decay (prompt initial bloom + long singing soundboard tail)
-      noteGain.gain.setValueAtTime(0.0001, now);
-      noteGain.gain.linearRampToValueAtTime(0.46, now + 0.006);
-      noteGain.gain.exponentialRampToValueAtTime(0.22, now + 0.42);
-      noteGain.gain.exponentialRampToValueAtTime(0.0006, now + sustainTime);
-
-      soundboardFilter.connect(noteGain);
-      noteGain.connect(masterComp);
-
-      // Triple-string unison detuning + stretched piano overtones
       const partials = [
-        { ratio: 1.0,    amp: 0.46, type: "triangle", decay: sustainTime },
-        { ratio: 0.9991, amp: 0.24, type: "sine",     decay: sustainTime * 0.96 },
-        { ratio: 1.0012, amp: 0.24, type: "sine",     decay: sustainTime * 0.98 },
-        { ratio: 2.0008, amp: 0.32, type: "sine",     decay: sustainTime * 0.72 },
-        { ratio: 2.0022, amp: 0.14, type: "sine",     decay: sustainTime * 0.68 },
-        { ratio: 3.0025, amp: 0.18, type: "sine",     decay: sustainTime * 0.48 },
-        { ratio: 4.006,  amp: 0.10, type: "sine",     decay: sustainTime * 0.32 },
-        { ratio: 5.012,  amp: 0.05, type: "sine",     decay: sustainTime * 0.20 },
-        { ratio: 6.020,  amp: 0.025, type: "sine",    decay: sustainTime * 0.13 }
+        { mult: 1, type: 'triangle', gain: 0.65 },
+        { mult: 2, type: 'sine', gain: 0.28 },
+        { mult: 3, type: 'sine', gain: 0.14 },
+        { mult: 4, type: 'sine', gain: 0.06 }
       ];
 
       partials.forEach(p => {
         const osc = audioCtx.createOscillator();
-        const pGain = audioCtx.createGain();
+        const g = audioCtx.createGain();
         osc.type = p.type;
-        osc.frequency.setValueAtTime(freq * p.ratio, now);
-
-        pGain.gain.setValueAtTime(0.0001, now);
-        pGain.gain.linearRampToValueAtTime(p.amp, now + 0.005);
-        pGain.gain.exponentialRampToValueAtTime(0.0004, now + p.decay);
-
-        osc.connect(pGain);
-        pGain.connect(soundboardFilter);
+        osc.frequency.setValueAtTime(freq * p.mult, now);
+        g.gain.setValueAtTime(p.gain, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + duration / (p.mult * 0.65));
+        osc.connect(g);
+        g.connect(filter);
         osc.start(now);
-        osc.stop(now + p.decay + 0.06);
+        osc.stop(now + duration + 0.05);
       });
 
-      // Felt hammer knock (bandpass noise burst + woody body thump)
-      if (hammerNoiseBuffer) {
-        const noiseSrc = audioCtx.createBufferSource();
-        noiseSrc.buffer = hammerNoiseBuffer;
+      filter.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+    }
 
-        const hammerBand = audioCtx.createBiquadFilter();
-        hammerBand.type = "bandpass";
-        hammerBand.frequency.setValueAtTime(Math.min(freq * 4.5, 3200), now);
-        hammerBand.Q.setValueAtTime(1.6, now);
-
-        const noiseGain = audioCtx.createGain();
-        noiseGain.gain.setValueAtTime(0.22, now);
-        noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
-
-        noiseSrc.connect(hammerBand);
-        hammerBand.connect(noiseGain);
-        noiseGain.connect(masterComp);
-        noiseSrc.start(now);
+    // --- 3. Game State ---
+    const PRESETS = {
+      lion: {
+        layout: 'treble',
+        notes: 'E4 G4 A4 G4 E4 C4 D4 E4 G4 E4 D4'
+      },
+      ode: {
+        layout: 'treble',
+        notes: 'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4'
+      },
+      twinkle: {
+        layout: 'treble',
+        notes: 'C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4'
+      },
+      canon: {
+        layout: 'grand',
+        notes: 'D3 A3 F#4 D4 A2 E3 E4 C#4 B2 F#3 D4 B3 F#2 C#3 C#4 A3 G2 D3 B3 G3 D2 A2 A3 F#3 G2 D3 B3 G3 A2 E3 C#4 A3'
       }
+    };
 
-      const bodyOsc = audioCtx.createOscillator();
-      const bodyGain = audioCtx.createGain();
-      bodyOsc.type = "sine";
-      bodyOsc.frequency.setValueAtTime(Math.min(freq * 2.5, 520), now);
-      bodyOsc.frequency.exponentialRampToValueAtTime(95, now + 0.032);
-      bodyGain.gain.setValueAtTime(0.16, now);
-      bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.036);
-      bodyOsc.connect(bodyGain);
-      bodyGain.connect(masterComp);
-      bodyOsc.start(now);
-      bodyOsc.stop(now + 0.045);
-    }
+    const savedKeyHints = localStorage.getItem('pianoQuizShowKeyHints');
 
-    // Build 2-Octave Piano Keyboard (C4 to B5 = 14 white keys + 10 black keys)
-    const WHITE_KEYS = [
-      { letter: "C",  midi: 60 },
-      { letter: "D",  midi: 62 },
-      { letter: "E",  midi: 64 },
-      { letter: "F",  midi: 65 },
-      { letter: "G",  midi: 67 },
-      { letter: "A",  midi: 69 },
-      { letter: "B",  midi: 71 },
-      { letter: "C",  midi: 72 },
-      { letter: "D",  midi: 74 },
-      { letter: "E",  midi: 76 },
-      { letter: "F",  midi: 77 },
-      { letter: "G",  midi: 79 },
-      { letter: "A",  midi: 81 },
-      { letter: "B",  midi: 83 }
-    ];
+    const state = {
+      layout: 'treble',        // 'treble' (C4–A5) | 'grand' (C2–A5)
+      mode: 'classic',         // 'classic' | 'slide'
+      source: 'random',        // 'random' | 'song'
+      notesPerRound: 1,
+      slideSpeed: 'normal',    // 'slow' | 'normal' | 'fast'
+      slideEasy: false,        // true = pause at red line until played
+      slideWaiting: false,     // true when paused at red line in Easy mode
+      difficulty: 'beginner',  // 'beginner' | 'expert'
+      includeSharps: true,
+      showKeyHints: savedKeyHints === null ? true : savedKeyHints === 'true',
+      score: 0,
+      bestScores: JSON.parse(localStorage.getItem('pianoQuizBestV2') || '{}'),
+      roundNotes: [],
+      currentIndex: 0,
+      songQueue: [],
+      songIndex: 0,
+      slideNotes: [],
+      slideAnimId: null,
+      lastFrameTime: 0,
+      isGameOver: false
+    };
 
-    const BLACK_KEYS = [
-      { letter: "C#", midi: 61, afterWhiteIdx: 0 },
-      { letter: "D#", midi: 63, afterWhiteIdx: 1 },
-      { letter: "F#", midi: 66, afterWhiteIdx: 3 },
-      { letter: "G#", midi: 68, afterWhiteIdx: 4 },
-      { letter: "A#", midi: 70, afterWhiteIdx: 5 },
-      { letter: "C#", midi: 73, afterWhiteIdx: 7 },
-      { letter: "D#", midi: 75, afterWhiteIdx: 8 },
-      { letter: "F#", midi: 78, afterWhiteIdx: 10 },
-      { letter: "G#", midi: 80, afterWhiteIdx: 11 },
-      { letter: "A#", midi: 82, afterWhiteIdx: 12 }
-    ];
-
-    const pianoEl = document.getElementById("piano");
-    const keyElements = [];
-
-    function buildKeyboard() {
-      pianoEl.innerHTML = "";
-      keyElements.length = 0;
-
-      WHITE_KEYS.forEach((wk) => {
-        const div = document.createElement("div");
-        div.className = "white-key";
-        div.dataset.letter = wk.letter;
-        div.dataset.midi = wk.midi;
-        const lbl = document.createElement("span");
-        lbl.className = "key-label";
-        lbl.textContent = wk.letter;
-        div.appendChild(lbl);
-
-        div.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          handleKeyPress(wk.letter, wk.midi, div);
-        });
-        div.addEventListener("pointerup", () => div.classList.remove("active"));
-        div.addEventListener("pointerleave", () => div.classList.remove("active"));
-
-        pianoEl.appendChild(div);
-        keyElements.push(div);
-      });
-
-      const whiteWidthPct = 100 / WHITE_KEYS.length;
-      BLACK_KEYS.forEach((bk) => {
-        const div = document.createElement("div");
-        div.className = "black-key";
-        div.dataset.letter = bk.letter;
-        div.dataset.midi = bk.midi;
-        const leftPct = (bk.afterWhiteIdx + 1) * whiteWidthPct - 2.15;
-        div.style.left = leftPct + "%";
-
-        const lbl = document.createElement("span");
-        lbl.className = "key-label";
-        lbl.textContent = bk.letter.replace("#", "♯");
-        div.appendChild(lbl);
-
-        div.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          handleKeyPress(bk.letter, bk.midi, div);
-        });
-        div.addEventListener("pointerup", () => div.classList.remove("active"));
-        div.addEventListener("pointerleave", () => div.classList.remove("active"));
-
-        pianoEl.appendChild(div);
-        keyElements.push(div);
-      });
-    }
-
-    function flashKey(el, isGood) {
-      el.classList.add("active", isGood ? "correct-flash" : "wrong-flash");
-      setTimeout(() => {
-        el.classList.remove("active", "correct-flash", "wrong-flash");
-      }, 220);
-    }
-
-    // Staff Rendering
-    const svg = document.getElementById("staff-svg");
-    const STAFF_LEFT = 120;
-    const STAFF_RIGHT = 695;
-    const BOTTOM_LINE_Y = 152; // E4
-    const STEP_DY = 10.5;      // Half-space per diatonic step
-
-    function stepToY(step) {
-      return BOTTOM_LINE_Y - (step - 2) * STEP_DY;
-    }
-
-    function renderBaseStaff() {
-      let html = "";
-
-      // Five staff lines (steps 2, 4, 6, 8, 10 -> E4, G4, B4, D5, F5)
-      const lineSteps = [2, 4, 6, 8, 10];
-      lineSteps.forEach(s => {
-        const y = stepToY(s);
-        html += `<line x1="${STAFF_LEFT}" y1="${y}" x2="${STAFF_RIGHT}" y2="${y}" stroke="#1e293b" stroke-width="2.2" />`;
-      });
-
-      // Treble Clef glyph
-      html += `<text x="${STAFF_LEFT + 6}" y="${BOTTOM_LINE_Y + 6}" font-size="112" font-family="serif" fill="#0f172a">𝄞</text>`;
-
-      // Beginner Mode Labels: Lines on Left, Spaces on Right
-      if (difficulty === "beginner") {
-        const lineLabels = [
-          { step: 2,  text: "E" },
-          { step: 4,  text: "G" },
-          { step: 6,  text: "B" },
-          { step: 8,  text: "D" },
-          { step: 10, text: "F" }
-        ];
-        html += `<text x="${STAFF_LEFT - 24}" y="${stepToY(10) - 18}" text-anchor="middle" font-size="10" font-weight="800" fill="#0284c7">LINES</text>`;
-        lineLabels.forEach(item => {
-          const y = stepToY(item.step);
-          html += `<rect x="${STAFF_LEFT - 37}" y="${y - 9}" width="26" height="18" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3" />`;
-          html += `<text x="${STAFF_LEFT - 24}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="#0369a1">${item.text}</text>`;
-        });
-
-        const spaceLabels = [
-          { step: 3, text: "F" },
-          { step: 5, text: "A" },
-          { step: 7, text: "C" },
-          { step: 9, text: "E" }
-        ];
-        html += `<text x="${STAFF_RIGHT + 26}" y="${stepToY(10) - 18}" text-anchor="middle" font-size="10" font-weight="800" fill="#16a34a">SPACES</text>`;
-        spaceLabels.forEach(item => {
-          const y = stepToY(item.step);
-          html += `<rect x="${STAFF_RIGHT + 13}" y="${y - 9}" width="26" height="18" rx="5" fill="#dcfce7" stroke="#16a34a" stroke-width="1.3" />`;
-          html += `<text x="${STAFF_RIGHT + 26}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="#15803d">${item.text}</text>`;
-        });
+    function getBestKey() {
+      if (state.mode === 'slide') {
+        return `${state.layout}_slide_${state.slideSpeed}_${state.slideEasy ? 'easy' : 'std'}`;
       }
-
-      // Slide Mode Vertical Target Line
-      if (gameMode === "slide") {
-        html += `<line x1="${TARGET_LINE_X}" y1="32" x2="${TARGET_LINE_X}" y2="192" stroke="#ef4444" stroke-width="3.5" stroke-dasharray="6,4" />`;
-        html += `<text x="${TARGET_LINE_X}" y="24" text-anchor="middle" font-size="10" font-weight="800" fill="#ef4444">PLAY BEFORE LINE</text>`;
-      }
-
-      return html;
-    }
-
-    function renderNoteGlyph(note, x, isLead, showPointer) {
-      const y = stepToY(note.step);
-      const fill = isLead ? "#ef4444" : "#0f172a";
-      let out = "";
-
-      // Ledger lines for C4 (step 0) and A5 (step 12)
-      if (note.step === 0) {
-        out += `<line x1="${x - 20}" y1="${y}" x2="${x + 20}" y2="${y}" stroke="#1e293b" stroke-width="2.2" />`;
-      } else if (note.step === 12) {
-        out += `<line x1="${x - 20}" y1="${y}" x2="${x + 20}" y2="${y}" stroke="#1e293b" stroke-width="2.2" />`;
-      }
-
-      // Pointer arrow above lead note
-      if (showPointer && isLead) {
-        out += `<polygon points="${x},${y - 24} ${x - 7},${y - 34} ${x + 7},${y - 34}" fill="#ef4444" />`;
-      }
-
-      // Sharp sign
-      if (note.sharp) {
-        out += `<text x="${x - 27}" y="${y + 7}" font-size="24" font-weight="800" fill="${fill}">♯</text>`;
-      }
-
-      // Notehead
-      out += `<ellipse cx="${x}" cy="${y}" rx="12.5" ry="9" transform="rotate(-16 ${x} ${y})" fill="${fill}" />`;
-
-      // Stem (up if below B4, down if B4 or above)
-      if (note.step < 6) {
-        out += `<line x1="${x + 11}" y1="${y}" x2="${x + 11}" y2="${y - 44}" stroke="${fill}" stroke-width="2.5" />`;
-      } else {
-        out += `<line x1="${x - 11}" y1="${y}" x2="${x - 11}" y2="${y + 44}" stroke="${fill}" stroke-width="2.5" />`;
-      }
-
-      return out;
-    }
-
-    function renderStaff() {
-      let html = renderBaseStaff();
-
-      if (gameMode === "classic") {
-        const count = classicSlots.length;
-        const startX = 250;
-        const endX = 630;
-        const spacing = count === 1 ? 0 : (endX - startX) / (count - 1);
-        const firstActiveIdx = classicSlots.findIndex(s => !s.cleared);
-
-        classicSlots.forEach((slot, idx) => {
-          if (slot.cleared) return;
-          const x = count === 1 ? 425 : startX + idx * spacing;
-          const isLead = idx === firstActiveIdx;
-          html += renderNoteGlyph(slot.note, x, isLead, count > 1);
-        });
-      } else if (gameMode === "slide") {
-        slideNotes.forEach((sn, idx) => {
-          html += renderNoteGlyph(sn.note, sn.x, idx === 0, true);
-        });
-      }
-
-      svg.innerHTML = html;
-    }
-
-    // Helpers
-    function getRandomNote() {
-      const pool = includeSharps ? NOTES : NOTES.filter(n => !n.sharp);
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    function getNextNote() {
-      if (noteSource !== "custom" || customSongSequence.length === 0) {
-        return getRandomNote();
-      }
-      const note = customSongSequence[customSongIndex];
-      customSongIndex = (customSongIndex + 1) % customSongSequence.length;
-      return note;
-    }
-
-    function updateNoteSourceUI() {
-      document.querySelectorAll("#source-seg button").forEach(button => {
-        button.classList.toggle("active", button.dataset.source === noteSource);
-      });
-      document.getElementById("song-controls").classList.toggle("hidden", noteSource !== "custom");
-      document.getElementById("song-hud").classList.toggle("visible", noteSource === "custom");
-      document.getElementById("sharps-wrap").classList.toggle("hidden", noteSource === "custom");
-      updateSongHUD();
-    }
-
-    function setFeedback(text, status) {
-      const fb = document.getElementById("feedback");
-      fb.textContent = text;
-      fb.className = "feedback-pill" + (status ? " " + status : "");
+      return `${state.layout}_classic_${state.notesPerRound}`;
     }
 
     function updateScoreUI() {
-      const scoreBox = document.getElementById("score-box");
-      const bestBox = document.getElementById("best-box");
-      const scoreVal = document.getElementById("score-val");
-      const bestLabel = document.getElementById("best-label");
-      const bestVal = document.getElementById("best-val");
-
-      scoreBox.classList.remove("hidden");
-      bestBox.classList.remove("hidden");
-      scoreVal.textContent = score;
-
-      if (gameMode === "classic") {
-        bestLabel.textContent = "Best";
-        bestVal.textContent = classicBest;
-      } else if (gameMode === "slide") {
-        const cap = slideSpeed.charAt(0).toUpperCase() + slideSpeed.slice(1);
-        bestLabel.textContent = `Best (${cap})`;
-        bestVal.textContent = slideBests[slideSpeed];
-      }
+      document.getElementById('score-val').textContent = state.score;
+      const best = state.bestScores[getBestKey()] || 0;
+      document.getElementById('best-val').textContent = best;
     }
 
-    // Classic Mode Logic (Erase individually, refresh when all cleared)
-    function initClassicRound() {
-      classicSlots = [];
-      for (let i = 0; i < classicCount; i++) {
-        classicSlots.push({ note: getNextNote(), cleared: false });
+    function recordScore(pts = 1) {
+      state.score += pts;
+      const k = getBestKey();
+      if (state.score > (state.bestScores[k] || 0)) {
+        state.bestScores[k] = state.score;
+        localStorage.setItem('pianoQuizBestV2', JSON.stringify(state.bestScores));
       }
-      renderStaff();
-    }
-
-    function handleClassicInput(pressedLetter, keyEl) {
-      const nextSlot = classicSlots.find(s => !s.cleared);
-      if (!nextSlot) return;
-
-      if (pressedLetter === nextSlot.note.letter) {
-        nextSlot.cleared = true;
-        score++;
-        if (score > classicBest) {
-          classicBest = score;
-          localStorage.setItem("pnq_classic_best", classicBest);
-        }
-        if (noteSource === "custom" && customSongSequence.length > 0) {
-          customSongPlayed = (customSongPlayed + 1) % customSongSequence.length;
-          updateSongHUD();
-        }
-        flashKey(keyEl, true);
-        setFeedback(`Correct! (${nextSlot.note.letter.replace("#", "♯")})`, "good");
-        updateScoreUI();
-
-        if (classicSlots.every(s => s.cleared)) {
-          initClassicRound();
-        } else {
-          renderStaff();
-        }
-      } else {
-        score = 0;
-        flashKey(keyEl, false);
-        updateScoreUI();
-
-        if (noteSource === "custom" && customSongSequence.length > 0) {
-          customSongIndex = 0;
-          customSongPlayed = 0;
-          updateSongHUD();
-          setFeedback(`Wrong! Expected ${nextSlot.note.letter.replace("#", "♯")} — Song restarted!`, "bad");
-          initClassicRound();
-        } else {
-          setFeedback(`Wrong! Expected ${nextSlot.note.letter.replace("#", "♯")}`, "bad");
-        }
-      }
-    }
-
-    // Slide Test Mode Logic
-    function stopSlideLoop() {
-      if (slideAnimId) {
-        cancelAnimationFrame(slideAnimId);
-        slideAnimId = null;
-      }
-    }
-
-    function startSlideGame() {
-      stopSlideLoop();
-      score = 0;
-      slideNotes = [];
-      slideGameOver = false;
-      slideSpawnTimer = 0;
-      if (noteSource === "custom") {
-        customSongIndex = 0;
-        customSongPlayed = 0;
-        updateSongHUD();
-      }
-      document.getElementById("game-over-overlay").classList.remove("show");
       updateScoreUI();
-      setFeedback("Play the red note before it hits the line!", "");
-
-      // Spawn initial note
-      slideNotes.push({ note: getNextNote(), x: 740 });
-      lastFrameTime = performance.now();
-      slideAnimId = requestAnimationFrame(slideTick);
     }
 
-    function triggerSlideGameOver(reason) {
-      slideGameOver = true;
-      stopSlideLoop();
-      if (noteSource === "custom") {
-        customSongIndex = 0;
-        customSongPlayed = 0;
-        updateSongHUD();
-      }
-      const cap = slideSpeed.charAt(0).toUpperCase() + slideSpeed.slice(1);
-      const songNote = noteSource === "custom" ? " | Song reset" : "";
-      document.getElementById("game-over-msg").textContent =
-        `${reason}${songNote} | Score: ${score} | Best (${cap}): ${slideBests[slideSpeed]}`;
-      document.getElementById("game-over-overlay").classList.add("show");
-      setFeedback(noteSource === "custom" ? "Failed — Song restarted!" : "Game Over!", "bad");
+    function resetScore() {
+      state.score = 0;
+      updateScoreUI();
     }
 
-    function slideTick(now) {
-      if (gameMode !== "slide" || slideGameOver) return;
-      const dt = Math.min((now - lastFrameTime) / 1000, 0.1);
-      lastFrameTime = now;
-
-      const speed = SPEED_PX_PER_SEC[slideSpeed];
-      slideSpawnTimer += dt;
-
-      // Keep up to 5 notes spaced cleanly
-      const spawnInterval = 135 / speed;
-      if (slideNotes.length < 5 && slideSpawnTimer >= spawnInterval) {
-        const lastX = slideNotes.length > 0 ? slideNotes[slideNotes.length - 1].x : 0;
-        if (lastX < 630) {
-          slideNotes.push({ note: getNextNote(), x: 755 });
-          slideSpawnTimer = 0;
-        }
-      }
-
-      for (let i = 0; i < slideNotes.length; i++) {
-        slideNotes[i].x -= speed * dt;
-      }
-
-      if (slideNotes.length > 0 && slideNotes[0].x <= TARGET_LINE_X + 12) {
-        renderStaff();
-        triggerSlideGameOver(`Missed ${slideNotes[0].note.letter.replace("#", "♯")}!`);
-        return;
-      }
-
-      renderStaff();
-      slideAnimId = requestAnimationFrame(slideTick);
-    }
-
-    function handleSlideInput(pressedLetter, keyEl) {
-      if (slideGameOver || slideNotes.length === 0) return;
-      const lead = slideNotes[0];
-
-      if (pressedLetter === lead.note.letter) {
-        slideNotes.shift();
-        score++;
-        if (score > slideBests[slideSpeed]) {
-          slideBests[slideSpeed] = score;
-          localStorage.setItem(`pnq_slide_best_${slideSpeed}`, score);
-        }
-        if (noteSource === "custom" && customSongSequence.length > 0) {
-          customSongPlayed = (customSongPlayed + 1) % customSongSequence.length;
-          updateSongHUD();
-        }
-        flashKey(keyEl, true);
-        setFeedback(`Hit ${lead.note.letter.replace("#", "♯")}!`, "good");
-        updateScoreUI();
-
-        if (slideNotes.length === 0) {
-          slideNotes.push({ note: getNextNote(), x: 755 });
-          slideSpawnTimer = 0;
-        }
-        renderStaff();
+    function updatePromptText() {
+      const promptEl = document.getElementById('prompt-text');
+      if (state.mode === 'slide' && state.slideWaiting) {
+        promptEl.textContent = 'Paused at line — play the highlighted note!';
+      } else if (state.mode === 'slide') {
+        promptEl.textContent = 'Play the notes before they hit the red line!';
       } else {
-        flashKey(keyEl, false);
-        triggerSlideGameOver(`Wrong key! Expected ${lead.note.letter.replace("#", "♯")}`);
+        promptEl.textContent = 'Play the highlighted note!';
       }
     }
 
-    // Custom Song Mode Logic
-    function parseSongNotes(rawText) {
-      const tokens = rawText
-        .toUpperCase()
-        .replace(/♯/g, "#")
-        .replace(/♭/g, "B")
-        .split(/[\s,|;]+/)
-        .map(t => t.trim())
-        .filter(Boolean);
+    // --- 4. Piano Keyboard Rendering ---
+    const pianoEl = document.getElementById('piano');
+    const keyElements = {};
 
-      if (tokens.length === 0) {
-        return { error: "Please enter at least one treble note (e.g., D4 E4 F4 G4)." };
+    function renderKeyboard() {
+      pianoEl.innerHTML = '';
+      Object.keys(keyElements).forEach(k => delete keyElements[k]);
+
+      const minMidi = state.layout === 'treble' ? 60 : 36;
+      const visibleNotes = ALL_NOTES.filter(n => n.midi >= minMidi && n.midi <= 81);
+      const whiteNotes = visibleNotes.filter(n => !n.isSharp);
+      const totalWhites = whiteNotes.length;
+
+      pianoEl.style.minWidth = state.layout === 'grand' ? '1060px' : '680px';
+
+      // Create white keys
+      whiteNotes.forEach((note) => {
+        const btn = document.createElement('div');
+        btn.className = 'key-white';
+        btn.dataset.note = note.full;
+
+        if (note.keyHint) {
+          const hint = document.createElement('span');
+          hint.className = 'key-bind' + (!state.showKeyHints ? ' binds-hide' : '');
+          hint.textContent = note.keyHint;
+          btn.appendChild(hint);
+        }
+
+        const lbl = document.createElement('span');
+        lbl.className = 'key-label' + (state.difficulty === 'expert' ? ' expert-hide' : '');
+        lbl.textContent = note.full;
+        btn.appendChild(lbl);
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          triggerNoteInput(note.full);
+        });
+
+        pianoEl.appendChild(btn);
+        keyElements[note.full] = btn;
+      });
+
+      // Create black keys
+      const whiteWidthPct = 100 / totalWhites;
+      const blackWidthPct = whiteWidthPct * 0.62;
+
+      visibleNotes.forEach((note) => {
+        if (!note.isSharp) return;
+        const prevWhiteIdx = whiteNotes.findIndex(w => w.midi === note.midi - 1);
+        if (prevWhiteIdx === -1) return;
+
+        const btn = document.createElement('div');
+        btn.className = 'key-black';
+        btn.dataset.note = note.full;
+        btn.style.width = `${blackWidthPct}%`;
+        btn.style.left = `${(prevWhiteIdx + 1) * whiteWidthPct - blackWidthPct / 2}%`;
+
+        if (note.keyHint) {
+          const hint = document.createElement('span');
+          hint.className = 'key-bind' + (!state.showKeyHints ? ' binds-hide' : '');
+          hint.textContent = note.keyHint;
+          btn.appendChild(hint);
+        }
+
+        const lbl = document.createElement('span');
+        lbl.className = 'key-label' + (state.difficulty === 'expert' ? ' expert-hide' : '');
+        lbl.textContent = note.name;
+        btn.appendChild(lbl);
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          triggerNoteInput(note.full);
+        });
+
+        pianoEl.appendChild(btn);
+        keyElements[note.full] = btn;
+      });
+    }
+
+    function flashKey(noteFull, className = 'active', duration = 180) {
+      const el = keyElements[noteFull];
+      if (!el) return;
+      el.classList.add(className);
+      setTimeout(() => el.classList.remove(className), duration);
+    }
+
+    // --- 5. Physical Computer Keyboard Listener (Q–\ & 2–=) ---
+    const heldKeys = new Set();
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const tag = document.activeElement?.tagName;
+      if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+      if (document.querySelector('.overlay.open')) return;
+
+      const key = e.key.toLowerCase();
+      const mappedNote = KEY_BINDINGS[key];
+      if (!mappedNote) return;
+
+      e.preventDefault();
+      if (heldKeys.has(key)) return;
+      heldKeys.add(key);
+
+      const el = keyElements[mappedNote];
+      if (el) el.classList.add('active');
+      triggerNoteInput(mappedNote, true);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const key = e.key.toLowerCase();
+      heldKeys.delete(key);
+      const mappedNote = KEY_BINDINGS[key];
+      if (mappedNote && keyElements[mappedNote]) {
+        keyElements[mappedNote].classList.remove('active');
+      }
+    });
+
+    // --- 6. Staff SVG Rendering ---
+    const svg = document.getElementById('staff-svg');
+
+    function getNoteY(note) {
+      if (state.layout === 'treble') {
+        const stepFromE4 = note.stepFromC4 - 2;
+        return 175 - stepFromE4 * 9;
+      } else {
+        if (note.stepFromC4 >= 0) {
+          const stepFromE4 = note.stepFromC4 - 2;
+          return 104 - stepFromE4 * 6.5;
+        } else {
+          const stepFromA3 = note.stepFromC4 - (-2);
+          return 152 - stepFromA3 * 6.5;
+        }
+      }
+    }
+
+    function drawStaffBase() {
+      svg.innerHTML = '';
+      const ns = 'http://www.w3.org/2000/svg';
+
+      const addLine = (x1, y1, x2, y2, stroke = '#334155', width = 1.6) => {
+        const line = document.createElementNS(ns, 'line');
+        line.setAttribute('x1', x1);
+        line.setAttribute('y1', y1);
+        line.setAttribute('x2', x2);
+        line.setAttribute('y2', y2);
+        line.setAttribute('stroke', stroke);
+        line.setAttribute('stroke-width', width);
+        svg.appendChild(line);
+      };
+
+      const addText = (txt, x, y, size, color = '#0f172a', anchor = 'start', weight = 'normal') => {
+        const t = document.createElementNS(ns, 'text');
+        t.setAttribute('x', x);
+        t.setAttribute('y', y);
+        t.setAttribute('font-size', size);
+        t.setAttribute('fill', color);
+        t.setAttribute('text-anchor', anchor);
+        t.setAttribute('font-weight', weight);
+        t.textContent = txt;
+        svg.appendChild(t);
+      };
+
+      if (state.layout === 'treble') {
+        const lineLabels = ['E', 'G', 'B', 'D', 'F'];
+        const spaceLabels = ['F', 'A', 'C', 'E'];
+        for (let i = 0; i < 5; i++) {
+          const y = 175 - i * 18;
+          addLine(60, y, 860, y);
+          if (state.difficulty === 'beginner') {
+            addText(lineLabels[i], 46, y + 4, 13, '#0284c7', 'end', '700');
+            if (i < 4) {
+              addText(spaceLabels[i], 872, y - 5, 13, '#16a34a', 'start', '700');
+            }
+          }
+        }
+        addText('𝄞', 68, 174, 76, '#0f172a');
+      } else {
+        addLine(60, 52, 60, 204, '#0f172a', 2.5);
+        const trebleLines = ['E', 'G', 'B', 'D', 'F'];
+        const trebleSpaces = ['F', 'A', 'C', 'E'];
+        for (let i = 0; i < 5; i++) {
+          const y = 104 - i * 13;
+          addLine(60, y, 860, y);
+          if (state.difficulty === 'beginner') {
+            addText(trebleLines[i], 48, y + 4, 11, '#0284c7', 'end', '700');
+            if (i < 4) addText(trebleSpaces[i], 870, y - 3, 11, '#16a34a', 'start', '700');
+          }
+        }
+        addText('𝄞', 66, 102, 54, '#0f172a');
+
+        const bassLines = ['G', 'B', 'D', 'F', 'A'];
+        const bassSpaces = ['A', 'C', 'E', 'G'];
+        for (let i = 0; i < 5; i++) {
+          const y = 204 - i * 13;
+          addLine(60, y, 860, y);
+          if (state.difficulty === 'beginner') {
+            addText(bassLines[i], 48, y + 4, 11, '#0284c7', 'end', '700');
+            if (i < 4) addText(bassSpaces[i], 870, y - 3, 11, '#16a34a', 'start', '700');
+          }
+        }
+        addText('𝄢', 68, 194, 44, '#0f172a');
       }
 
+      if (state.mode === 'slide') {
+        const lineColor = state.slideWaiting ? '#f59e0b' : '#ef4444';
+        addLine(165, 25, 165, 235, lineColor, 3);
+      }
+    }
+
+    function drawNoteHead(note, x, status = 'pending') {
+      const ns = 'http://www.w3.org/2000/svg';
+      const y = getNoteY(note);
+      const color =
+        status === 'waiting' ? '#f59e0b' :
+        status === 'active'  ? '#0284c7' :
+        status === 'done'    ? '#22c55e' : '#0f172a';
+
+      const drawLedger = (ly) => {
+        const l = document.createElementNS(ns, 'line');
+        l.setAttribute('x1', x - 18);
+        l.setAttribute('y1', ly);
+        l.setAttribute('x2', x + 18);
+        l.setAttribute('y2', ly);
+        l.setAttribute('stroke', '#334155');
+        l.setAttribute('stroke-width', 1.6);
+        svg.appendChild(l);
+      };
+
+      if (state.layout === 'treble') {
+        if (note.stepFromC4 <= 0) drawLedger(175 + 18);
+        if (note.stepFromC4 >= 12) drawLedger(175 - 5 * 18);
+      } else {
+        if (note.stepFromC4 === 0) drawLedger(104 + 13);
+        if (note.stepFromC4 >= 12) drawLedger(104 - 5 * 13);
+        if (note.stepFromC4 <= -12) drawLedger(204 + 13);
+        if (note.stepFromC4 <= -14) drawLedger(204 + 26);
+      }
+
+      if (note.isSharp) {
+        const s = document.createElementNS(ns, 'text');
+        s.setAttribute('x', x - 23);
+        s.setAttribute('y', y + 6);
+        s.setAttribute('font-size', '20');
+        s.setAttribute('font-weight', '700');
+        s.setAttribute('fill', color);
+        s.textContent = '♯';
+        svg.appendChild(s);
+      }
+
+      const ellipse = document.createElementNS(ns, 'ellipse');
+      ellipse.setAttribute('cx', x);
+      ellipse.setAttribute('cy', y);
+      ellipse.setAttribute('rx', state.layout === 'treble' ? 11 : 8.5);
+      ellipse.setAttribute('ry', state.layout === 'treble' ? 8 : 6.2);
+      ellipse.setAttribute('transform', `rotate(-18 ${x} ${y})`);
+      ellipse.setAttribute('fill', color);
+      svg.appendChild(ellipse);
+
+      const stem = document.createElementNS(ns, 'line');
+      const stemUp = note.stepFromC4 < 6;
+      const sx = stemUp ? x + 8 : x - 8;
+      const sy2 = stemUp ? y - 34 : y + 34;
+      stem.setAttribute('x1', sx);
+      stem.setAttribute('y1', y);
+      stem.setAttribute('x2', sx);
+      stem.setAttribute('y2', sy2);
+      stem.setAttribute('stroke', color);
+      stem.setAttribute('stroke-width', 2);
+      svg.appendChild(stem);
+    }
+
+    function renderStaff() {
+      drawStaffBase();
+      if (state.mode === 'classic') {
+        const count = state.roundNotes.length;
+        const startX = 240;
+        const span = 520;
+        state.roundNotes.forEach((note, idx) => {
+          const x = count === 1 ? 460 : startX + (idx * span) / (count - 1);
+          const status = idx < state.currentIndex ? 'done' : idx === state.currentIndex ? 'active' : 'pending';
+          drawNoteHead(note, x, status);
+        });
+      } else {
+        state.slideNotes.forEach((item, idx) => {
+          const status = idx === 0 ? (state.slideWaiting ? 'waiting' : 'active') : 'pending';
+          drawNoteHead(item.note, item.x, status);
+        });
+      }
+    }
+
+    // --- 7. Note Selection & Round Logic ---
+    function getAvailablePool() {
+      const minMidi = state.layout === 'treble' ? 60 : 36;
+      return ALL_NOTES.filter(n => {
+        if (n.midi < minMidi || n.midi > 81) return false;
+        if (!state.includeSharps && n.isSharp) return false;
+        return true;
+      });
+    }
+
+    function parseSongNotes() {
+      const raw = document.getElementById('song-textarea').value;
+      const tokens = raw.split(/[\s,]+/).filter(Boolean);
       const parsed = [];
-      for (const tok of tokens) {
-        // Default to octave 4 if user types just a letter like "C" or "F#"
-        let normalized = /^[A-G]#?$/.test(tok) ? tok + "4" : tok;
-        if (FLAT_ALIASES[normalized]) {
-          normalized = FLAT_ALIASES[normalized];
+      tokens.forEach(t => {
+        const norm = normalizeNoteToken(t);
+        if (norm && NOTE_MAP[norm]) {
+          parsed.push(NOTE_MAP[norm]);
         }
-        const noteObj = NOTE_MAP[normalized];
-        if (!noteObj) {
-          return { error: `Invalid or out-of-range note "${tok}". Use treble notes from C4 to A5.` };
+      });
+      return parsed;
+    }
+
+    function getNextNote() {
+      if (state.source === 'song') {
+        if (state.songQueue.length === 0) {
+          state.songQueue = parseSongNotes();
+          state.songIndex = 0;
         }
-        parsed.push(noteObj);
+        if (state.songQueue.length > 0) {
+          const note = state.songQueue[state.songIndex % state.songQueue.length];
+          state.songIndex++;
+          return note;
+        }
       }
-
-      return { notes: parsed };
+      const pool = getAvailablePool();
+      return pool[Math.floor(Math.random() * pool.length)];
     }
 
-    function loadCustomSong(title, rawNotes, saveToStorage = true) {
-      const res = parseSongNotes(rawNotes);
-      if (res.error) return res;
-
-      customSongTitle = title.trim() || "Custom Melody";
-      customSongRaw = rawNotes.trim();
-      customSongSequence = res.notes;
-      customSongIndex = 0;
-      customSongPlayed = 0;
-
-      if (saveToStorage) {
-        localStorage.setItem("pnq_song_title", customSongTitle);
-        localStorage.setItem("pnq_song_notes", customSongRaw);
-      }
-
-      updateSongHUD();
-      if (noteSource === "custom") {
-        setFeedback(`Loaded: ${customSongTitle}`, "");
-        if (gameMode === "classic") initClassicRound();
-        else startSlideGame();
-      }
-      return { ok: true };
-    }
-
-    function updateSongHUD() {
-      const titleBadge = document.getElementById("song-title-badge");
-      const progBadge = document.getElementById("song-progress-badge");
-      titleBadge.textContent = `🎵 ${customSongTitle}`;
-      const current = Math.min(customSongPlayed + 1, customSongSequence.length);
-      progBadge.textContent = `Note ${current} / ${customSongSequence.length}`;
-    }
-
-    function restartCustomSong() {
-      customSongIndex = 0;
-      customSongPlayed = 0;
-      score = 0;
-      updateScoreUI();
-      updateSongHUD();
-      if (gameMode === "classic") initClassicRound();
-      else startSlideGame();
-      setFeedback(`Restarted: ${customSongTitle}`, "");
-    }
-
-    // Unified Piano Key Handler
-    function handleKeyPress(pressedLetter, midi, keyEl) {
-      playPianoNote(midi);
-      if (gameMode === "classic") {
-        handleClassicInput(pressedLetter, keyEl);
-      } else if (gameMode === "slide") {
-        handleSlideInput(pressedLetter, keyEl);
-      }
-    }
-
-    // Mode Switching
-    function setGameMode(newMode) {
-      gameMode = newMode;
+    function startNewRound() {
       stopSlideLoop();
-      document.getElementById("game-over-overlay").classList.remove("show");
+      state.isGameOver = false;
+      state.slideWaiting = false;
+      document.getElementById('gameover-overlay').classList.remove('open');
+      updatePromptText();
 
-      document.querySelectorAll("#game-mode-seg button").forEach(b => {
-        b.classList.toggle("active", b.dataset.mode === newMode);
-      });
-
-      document.getElementById("classic-controls").classList.toggle("hidden", newMode !== "classic");
-      document.getElementById("slide-controls").classList.toggle("hidden", newMode !== "slide");
-      updateNoteSourceUI();
-
-      score = 0;
-      customSongIndex = 0;
-      customSongPlayed = 0;
-      updateScoreUI();
-      updateSongHUD();
-
-      if (newMode === "classic") {
-        setFeedback("Play the highlighted note!", "");
-        initClassicRound();
-      } else if (newMode === "slide") {
-        startSlideGame();
-      }
-    }
-
-    // Settings menu controls
-    const settingsModal = document.getElementById("settings-modal");
-    function openSettings() {
-      settingsModal.classList.add("open");
-      settingsModal.setAttribute("aria-hidden", "false");
-    }
-    function closeSettings() {
-      settingsModal.classList.remove("open");
-      settingsModal.setAttribute("aria-hidden", "true");
-    }
-    document.getElementById("settings-btn").addEventListener("click", openSettings);
-    document.getElementById("close-settings-btn").addEventListener("click", closeSettings);
-    settingsModal.addEventListener("click", event => {
-      if (event.target === settingsModal) closeSettings();
-    });
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        closeSettings();
-        closeSongModal();
-      }
-    });
-
-    // UI Event Listeners
-    document.querySelectorAll("#game-mode-seg button").forEach(btn => {
-      btn.addEventListener("click", () => setGameMode(btn.dataset.mode));
-    });
-
-    document.querySelectorAll("#source-seg button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        noteSource = btn.dataset.source;
-        customSongIndex = 0;
-        customSongPlayed = 0;
-        updateNoteSourceUI();
-        score = 0;
-        updateScoreUI();
-        if (gameMode === "classic") {
-          setFeedback(noteSource === "custom" ? `Play: ${customSongTitle}` : "Play the highlighted note!", "");
-          initClassicRound();
-        } else {
-          startSlideGame();
+      if (state.mode === 'classic') {
+        state.roundNotes = [];
+        state.currentIndex = 0;
+        for (let i = 0; i < state.notesPerRound; i++) {
+          state.roundNotes.push(getNextNote());
         }
-      });
-    });
-
-    document.querySelectorAll("#note-count-seg button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        classicCount = Number(btn.dataset.count);
-        document.querySelectorAll("#note-count-seg button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        if (noteSource === "custom") {
-          customSongIndex = 0;
-          customSongPlayed = 0;
-          score = 0;
-          updateScoreUI();
-          updateSongHUD();
-        }
-        initClassicRound();
-      });
-    });
-
-    document.querySelectorAll("#speed-seg button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        slideSpeed = btn.dataset.speed;
-        document.querySelectorAll("#speed-seg button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        updateScoreUI();
-        if (slideGameOver) {
-          startSlideGame();
-        }
-      });
-    });
-
-    document.querySelectorAll("#diff-seg button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        difficulty = btn.dataset.diff;
-        document.querySelectorAll("#diff-seg button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        document.body.classList.toggle("expert-mode", difficulty === "expert");
         renderStaff();
+      } else {
+        state.slideNotes = [];
+        for (let i = 0; i < 5; i++) {
+          state.slideNotes.push({
+            note: getNextNote(),
+            x: 340 + i * 145
+          });
+        }
+        state.lastFrameTime = performance.now();
+        state.slideAnimId = requestAnimationFrame(slideLoop);
+      }
+    }
+
+    function stopSlideLoop() {
+      if (state.slideAnimId) {
+        cancelAnimationFrame(state.slideAnimId);
+        state.slideAnimId = null;
+      }
+    }
+
+    function slideLoop(now) {
+      if (state.isGameOver || state.mode !== 'slide') return;
+      const dt = (now - state.lastFrameTime) / 1000;
+      state.lastFrameTime = now;
+
+      if (!state.slideWaiting) {
+        const speedMap = { slow: 55, normal: 95, fast: 145 };
+        const vx = speedMap[state.slideSpeed] || 95;
+        const stepDx = vx * dt;
+
+        if (state.slideNotes.length > 0) {
+          const nextFirstX = state.slideNotes[0].x - stepDx;
+          if (nextFirstX <= 165) {
+            if (state.slideEasy) {
+              // Clamp lead note right onto the red line and shift remaining notes cleanly
+              const actualDx = state.slideNotes[0].x - 165;
+              for (let i = 0; i < state.slideNotes.length; i++) {
+                state.slideNotes[i].x -= actualDx;
+              }
+              state.slideWaiting = true;
+              updatePromptText();
+              renderStaff();
+              return;
+            } else {
+              triggerGameOver();
+              return;
+            }
+          } else {
+            for (let i = 0; i < state.slideNotes.length; i++) {
+              state.slideNotes[i].x -= stepDx;
+            }
+          }
+        }
+      }
+
+      renderStaff();
+      state.slideAnimId = requestAnimationFrame(slideLoop);
+    }
+
+    function triggerGameOver() {
+      state.isGameOver = true;
+      stopSlideLoop();
+      document.getElementById('final-score').textContent = state.score;
+      document.getElementById('gameover-overlay').classList.add('open');
+    }
+
+    function triggerNoteInput(noteFull) {
+      const noteObj = NOTE_MAP[noteFull];
+      if (!noteObj) return;
+      playPianoNote(noteObj.freq);
+
+      if (state.isGameOver) return;
+
+      if (state.mode === 'classic') {
+        const expected = state.roundNotes[state.currentIndex];
+        if (!expected) return;
+
+        if (expected.full === noteFull) {
+          flashKey(noteFull, 'correct', 200);
+          recordScore(1);
+          state.currentIndex++;
+          if (state.currentIndex >= state.roundNotes.length) {
+            setTimeout(() => startNewRound(), 160);
+          }
+          renderStaff();
+        } else {
+          flashKey(noteFull, 'wrong', 260);
+          resetScore();
+          if (state.source === 'song') {
+            state.songIndex = 0;
+            startNewRound();
+          }
+        }
+      } else {
+        // Slide Test Mode
+        if (state.slideNotes.length === 0) return;
+        const target = state.slideNotes[0];
+        if (target.note.full === noteFull) {
+          flashKey(noteFull, 'correct', 180);
+          recordScore(1);
+          state.slideNotes.shift();
+          const lastX = state.slideNotes.length > 0
+            ? state.slideNotes[state.slideNotes.length - 1].x
+            : 760;
+          state.slideNotes.push({
+            note: getNextNote(),
+            x: Math.max(lastX + 145, 860)
+          });
+
+          if (state.slideWaiting) {
+            state.slideWaiting = false;
+            updatePromptText();
+            state.lastFrameTime = performance.now();
+            state.slideAnimId = requestAnimationFrame(slideLoop);
+          }
+          renderStaff();
+        } else {
+          flashKey(noteFull, 'wrong', 240);
+          resetScore();
+          if (state.source === 'song') {
+            state.songIndex = 0;
+            startNewRound();
+          }
+        }
+      }
+    }
+
+    // --- 8. UI & Settings Wiring ---
+    function syncSettingsUI() {
+      document.getElementById('layout-badge').textContent =
+        state.layout === 'treble' ? '🎼 Treble (C4–A5)' : '🎼 Grand Staff (C2–A5)';
+
+      document.getElementById('song-modal-title').textContent =
+        state.layout === 'treble'
+          ? 'Custom Song Editor (Treble Clef)'
+          : 'Custom Song Editor (Grand Staff)';
+
+      document.getElementById('song-range-label').textContent =
+        state.layout === 'treble' ? 'C4–A5' : 'C2–A5';
+
+      document.getElementById('group-notes-per-round').style.display =
+        state.mode === 'classic' ? 'flex' : 'none';
+
+      document.getElementById('group-slide-speed').style.display =
+        state.mode === 'slide' ? 'flex' : 'none';
+
+      document.getElementById('group-slide-easy').style.display =
+        state.mode === 'slide' ? 'flex' : 'none';
+
+      document.getElementById('chk-key-hints').checked = state.showKeyHints;
+
+      document.querySelectorAll('.btn-row[data-setting]').forEach(row => {
+        const key = row.dataset.setting;
+        row.querySelectorAll('button').forEach(btn => {
+          btn.classList.toggle('selected', String(state[key]) === btn.dataset.value);
+        });
+      });
+
+      updateScoreUI();
+      renderKeyboard();
+      startNewRound();
+    }
+
+    document.querySelectorAll('.btn-row[data-setting]').forEach(row => {
+      const key = row.dataset.setting;
+      row.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        let val = btn.dataset.value;
+        if (key === 'notesPerRound') val = Number(val);
+        if (key === 'slideEasy') val = val === 'true';
+        state[key] = val;
+        if (key === 'source' && val === 'song') {
+          state.songQueue = parseSongNotes();
+          state.songIndex = 0;
+        }
+        resetScore();
+        syncSettingsUI();
       });
     });
 
-    document.getElementById("sharps-toggle").addEventListener("change", (e) => {
-      includeSharps = e.target.checked;
-      if (noteSource === "random" && gameMode === "classic") {
-        initClassicRound();
-      } else if (noteSource === "random" && gameMode === "slide") {
-        startSlideGame();
-      }
+    document.getElementById('chk-sharps').addEventListener('change', (e) => {
+      state.includeSharps = e.target.checked;
+      startNewRound();
     });
 
-    document.getElementById("play-again-btn").addEventListener("click", startSlideGame);
-    document.getElementById("restart-song-btn").addEventListener("click", restartCustomSong);
-
-    // Custom Song Modal Controls
-    const songModal = document.getElementById("song-modal");
-    const titleInput = document.getElementById("song-title-input");
-    const notesInput = document.getElementById("song-notes-input");
-    const modalError = document.getElementById("modal-error");
-
-    document.getElementById("edit-song-btn").addEventListener("click", () => {
-      titleInput.value = customSongTitle;
-      notesInput.value = customSongRaw;
-      modalError.textContent = "";
-      songModal.classList.add("open");
+    document.getElementById('chk-key-hints').addEventListener('change', (e) => {
+      state.showKeyHints = e.target.checked;
+      localStorage.setItem('pianoQuizShowKeyHints', String(state.showKeyHints));
+      document.querySelectorAll('.key-bind').forEach(el => {
+        el.classList.toggle('binds-hide', !state.showKeyHints);
+      });
     });
 
-    function closeSongModal() {
-      songModal.classList.remove("open");
-    }
-
-    document.getElementById("close-modal-btn").addEventListener("click", closeSongModal);
-    document.getElementById("cancel-modal-btn").addEventListener("click", closeSongModal);
-
-    document.getElementById("preset-lion-btn").addEventListener("click", () => {
-      titleInput.value = SONG_PRESETS.lionKing.title;
-      notesInput.value = SONG_PRESETS.lionKing.notes;
-      modalError.textContent = "";
+    document.getElementById('btn-open-settings').addEventListener('click', () => {
+      stopSlideLoop();
+      document.getElementById('settings-overlay').classList.add('open');
     });
 
-    document.getElementById("preset-ode-btn").addEventListener("click", () => {
-      titleInput.value = SONG_PRESETS.odeToJoy.title;
-      notesInput.value = SONG_PRESETS.odeToJoy.notes;
-      modalError.textContent = "";
-    });
-
-    document.getElementById("preset-twinkle-btn").addEventListener("click", () => {
-      titleInput.value = SONG_PRESETS.twinkle.title;
-      notesInput.value = SONG_PRESETS.twinkle.notes;
-      modalError.textContent = "";
-    });
-
-    document.getElementById("save-song-btn").addEventListener("click", () => {
-      const result = loadCustomSong(titleInput.value, notesInput.value, true);
-      if (result.error) {
-        modalError.textContent = result.error;
+    document.getElementById('btn-close-settings').addEventListener('click', () => {
+      document.getElementById('settings-overlay').classList.remove('open');
+      if (state.mode === 'slide' && !state.isGameOver && state.slideNotes.length > 0) {
+        if (!state.slideWaiting) {
+          state.lastFrameTime = performance.now();
+          state.slideAnimId = requestAnimationFrame(slideLoop);
+        }
       } else {
-        closeSongModal();
+        startNewRound();
       }
     });
 
-    // Boot
-    buildKeyboard();
-    loadCustomSong(customSongTitle, customSongRaw, false);
-    updateScoreUI();
-    updateNoteSourceUI();
-    initClassicRound();
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      resetScore();
+      startNewRound();
+    });
+
+    document.getElementById('btn-open-song').addEventListener('click', () => {
+      document.getElementById('settings-overlay').classList.remove('open');
+      document.getElementById('song-overlay').classList.add('open');
+    });
+
+    const closeSongModal = () => {
+      document.getElementById('song-overlay').classList.remove('open');
+      startNewRound();
+    };
+
+    document.getElementById('btn-close-song').addEventListener('click', closeSongModal);
+    document.getElementById('btn-cancel-song').addEventListener('click', closeSongModal);
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        document.getElementById('song-textarea').value = p.notes;
+        if (p.layout !== state.layout) {
+          state.layout = p.layout;
+        }
+      });
+    });
+
+    document.getElementById('btn-save-song').addEventListener('click', () => {
+      state.source = 'song';
+      state.songQueue = parseSongNotes();
+      state.songIndex = 0;
+      resetScore();
+      document.getElementById('song-overlay').classList.remove('open');
+      syncSettingsUI();
+    });
+
+    document.getElementById('btn-restart-song').addEventListener('click', () => {
+      state.songIndex = 0;
+      resetScore();
+      document.getElementById('settings-overlay').classList.remove('open');
+      startNewRound();
+    });
+
+    // Initialize
+    syncSettingsUI();
   </script>
 </body>
 </html>
